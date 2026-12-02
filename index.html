@@ -576,7 +576,7 @@ const defaultPlan=()=>({
 });
 // v3 (20 oct 2026): second Epic day on Monday 21. Older saved plans keep their settings and just get that day moved.
 const normPlan=p=>{const d=defaultPlan();if(!p||(p.v||0)<2)return d;if((p.v||0)<3&&p.days){p={...p,days:{...p.days,"21":{...(p.days["21"]||d.days["21"]),parks:["EPU"]}}}}if((p.v||0)<5&&p.days){p={...p,v:PLAN_V,days:{...p.days,"18":{...(p.days["18"]||d.days["18"]),...DAY18}}}}if((p.v||0)<6&&p.days){p={...p,v:PLAN_V,days:{...p.days,"21":{...(p.days["21"]||d.days["21"]),...DAY21}}}}if((p.v||0)<7&&p.days){p={...p,v:PLAN_V,days:{...p.days,"21":{...(p.days["21"]||d.days["21"]),...DAY21}}}}if((p.v||0)<8&&p.days){p={...p,v:PLAN_V,days:{...p.days,"20":{...(p.days["20"]||d.days["20"]),...DAY20}}}}if((p.v||0)<9&&p.days){p={...p,v:PLAN_V,days:{...p.days,"21":{...(p.days["21"]||d.days["21"]),...DAY21},"22":{...(p.days["22"]||d.days["22"]),...DAY22}}}}if((p.v||0)<10&&p.days){p={...p,v:PLAN_V,days:{...p.days,"18":{...(p.days["18"]||d.days["18"]),...DAY18}}}}if((p.v||0)<12&&p.days){p={...p,v:PLAN_V,days:{...p.days,"17":{...(p.days["17"]||d.days["17"]),...DAY17},"18":{...(p.days["18"]||d.days["18"]),...DAY18}}}}return {...d,...p,days:{...d.days,...(p&&p.days)}}};
-const S={plan:defaultPlan(),picks:{},todo:{},done:{},view:"horario",day:"21",sel:null,filters:{park:"all",hp:false,nin:false,kid:false,xmas:false},live:{},liveOk:null,ack:{}};
+const S={plan:defaultPlan(),picks:{},todo:{},done:{},view:"horario",day:(()=>{const t=new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"});const d=DAYS.find(x=>x.date===t);return d&&+d.k>=17&&+d.k<=22?d.k:"17"})(),sel:null,filters:{park:"all",hp:false,nin:false,kid:false,xmas:false},live:{},liveOk:null,ack:{}};
 let db=null, mode="local";
 
 const LS={get(k,d){try{const v=localStorage.getItem("orl26:"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("orl26:"+k,JSON.stringify(v))}catch(e){}}};
@@ -1087,7 +1087,8 @@ function scheduleRun(k,opts,wx){
     if(!manual&&(ctx.first||leaky)&&t<start+90){const rc=(ROPE[cur]||[]).find(cd=>cands.some(r=>r.c===cd)&&(cd!=="IOA-01"||t+walk(pos,byCode[cd])<=ctx.start+OPEN_WIN)&&(!seen.has(cd)||(inEpa&&ROPE_AGAIN.has(cd)&&(seen.times.get(cd)||0)<2)));if(rc){pick=byCode[rc];c=cost(pick,t)}}
     if(!pick&&manual){
       // A forced order (yours or the optimizer's) still never repeats a ride from an earlier day with a line over 60 min.
-      const code=manual.find(cd=>cands.some(r=>r.c===cd)&&!skipRepeat(byCode[cd],cost(byCode[cd],t).w));
+      // Skip a ride that is down now (cost Infinity), or the replan stops there (found by Fable, 2 dic 2026).
+      const code=manual.find(cd=>{if(!cands.some(r=>r.c===cd))return false;const cc=cost(byCode[cd],t);return isFinite(cc.total)&&!skipRepeat(byCode[cd],cc.w)});
       if(code){pick=byCode[code];c=cost(pick,t)}
     }
     if(!pick){
@@ -1594,7 +1595,7 @@ function renderTodo(){
 let liveTimer=null,liveCount=90,liveDay=null,liveAt=null;
 function renderLiveCtl(){
   const ad=activeDays();
-  if(!liveDay||!S.plan.days[liveDay]?.on){const today=new Date().toISOString().slice(0,10);liveDay=(ad.find(d=>d.date===today)||ad[0]||DAYS[1]).k}
+  if(!liveDay||!S.plan.days[liveDay]?.on){const today=new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"}); /* Florida date, not UTC */ liveDay=(ad.find(d=>d.date===today)||ad[0]||DAYS[1]).k}
   const day=S.plan.days[liveDay];
   $("#live-ctl").innerHTML=`<div class="seg" role="group" aria-label="Día del plan">${ad.map(d=>`<button data-liveday="${d.k}" aria-pressed="${d.k===liveDay}">${d.dow} ${d.k}</button>`).join("")}</div>
    <span class="src">${day.parks.map(lb).join(" ")} ${day.parks.map(p=>PARKS[p].name).join(" + ")}</span>
