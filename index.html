@@ -709,6 +709,11 @@ function dayCrowd(k){
 // A show's "wait" is the time until it starts. A show the family marked imperdible themselves is worth up to 30 idle
 // minutes, so it is not dropped for rides with shorter lines (suggested picks keep the plain value).
 function typW(r,ctx){if(r.show)return r.show.lead+(pickOf(r)==="must"&&!ctx.seen?.has(r.c)?30:0);const D=BRAIN.waits[r.c];return D?(D[ctx.wk]||D.d||D.y||r.w):r.w}
+// Ministry's first-wave factor (0.14, posted 15 min at 9:00–9:35) comes from a single October day. In December and at
+// the start of the school break that is optimistic: TouringPlans measured ≈ 30 min actual at rope drop (Oct 2025), a
+// visitor reported ≈ 70 in early admission, and the ride often opens late (Disney Tourist Blog, fall 2026). 0.33 gives
+// ≈ 35–40 min on the 19th and 21st (asked 2 dic 2026: "me parece irreal").
+const FIRST_FIX={"EPU-01":.33};
 function waitAt(r,t,open,close,ctx){
   if(r.show){if(r.show.party&&!ctx.party)return 9999;if(!r.show.times)return r.show.queue; // walk-in: a short line
     const s=r.show.times.find(x=>x-t>=r.show.lead);return s==null?9999:s-t}
@@ -725,7 +730,7 @@ function waitAt(r,t,open,close,ctx){
     // t is arrival at the ride, after the walk from the gate. The line builds over the next hour (Hippogriff 5 at 8:35,
     // 25 at 8:45, 35 at 9:00, 70 at 9:20), so blend from the opening value to the normal one between +30 and +90 min.
     if(ctx.first&&OPEN_FIRST[r.c]!=null&&t<=ctx.start+OPEN_WIN) w=(D[ctx.wk]||D.d||D.y)*OPEN_FIRST[r.c];
-    else if(ctx.first&&t<=ctx.start+90){const wf=U&&U.first[r.c]!=null?(D[ctx.wk]||D.d||D.y)*U.first[r.c]:w*.35,fr=Math.max(0,Math.min(1,(t-ctx.start-30)/60));w=wf*(1-fr)+w*fr}
+    else if(ctx.first&&t<=ctx.start+90){const ff=FIRST_FIX[r.c]??U?.first[r.c],wf=ff!=null?(D[ctx.wk]||D.d||D.y)*ff:w*.35,fr=Math.max(0,Math.min(1,(t-ctx.start-30)/60));w=wf*(1-fr)+w*fr}
     // 2026 popularity vs 2025, relative to its park (Werewolf and Hippogriff up, Ministry and Stardust down).
     if(U&&U.rel[r.c]&&!ctx.party) w*=U.rel[r.c];
     if(ctx.party){
@@ -1005,7 +1010,8 @@ function scheduleRun(k,opts,wx){
     // After the Leaky Cauldron breakfast Gringotts is next door: it goes first even though the morning started late.
     if(!manual&&(ctx.first||leaky)&&t<start+90){const rc=(ROPE[cur]||[]).find(cd=>cands.some(r=>r.c===cd)&&(cd!=="IOA-01"||t+walk(pos,byCode[cd])<=ctx.start+OPEN_WIN)&&(!seen.has(cd)||(inEpa&&ROPE_AGAIN.has(cd)&&(seen.times.get(cd)||0)<2)));if(rc){pick=byCode[rc];c=cost(pick,t)}}
     if(!pick&&manual){
-      const code=manual.find(cd=>cands.some(r=>r.c===cd));
+      // A forced order (yours or the optimizer's) still never repeats a ride from an earlier day with a line over 60 min.
+      const code=manual.find(cd=>cands.some(r=>r.c===cd)&&!skipRepeat(byCode[cd],cost(byCode[cd],t).w));
       if(code){pick=byCode[code];c=cost(pick,t)}
     }
     if(!pick){
@@ -1039,7 +1045,7 @@ function scheduleRun(k,opts,wx){
     // day.evening: once nothing worth doing has a short line in the morning, back to the hotel (lunch, rest, dinner) and
     // return at day.evening, when lines drop. The bus there and back is inside the break.
     if(day.evening&&!rested&&!F&&parks.length===1&&!pick&&t<day.evening-60){
-      out.push({type:"break",start:t,end:day.evening,label:`Vuelven al hotel: almuerzo, descanso (pileta o siesta) y cena temprano. Salen de nuevo ≈ ${hm(day.evening-tr.t-tr.m)} en el bus y entran ${hm(day.evening)}, cuando las filas bajan a la mitad`,short:"Descanso en el hotel"});
+      out.push({type:"break",start:t,end:day.evening,label:`Vuelven al hotel: ${lunch?"":"almuerzo, "}descanso (pileta o siesta) y cena temprano. Salen de nuevo ≈ ${hm(day.evening-tr.t-tr.m)} en el bus y entran ${hm(day.evening)}, cuando las filas bajan a la mitad`,short:"Descanso en el hotel"});
       t=day.evening;pos=null;rested=true;for(const o of out)if(o.type==="ride"&&o.ride&&pickOf(o.ride)==="must")used.delete(o.ride.c);lunch=true;snack=true;dinner=true;if(curLand)leftLands.add(curLand);curLand=null;continue;
     }
     if(!pick||t+c.total>closeEff+10){
