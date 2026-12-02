@@ -491,6 +491,12 @@ const PARTY_SHOWS=[
   {p:"MK",start:22*60,d:15,lead:30,g:[28.4183,-81.5812],spot:"el hub, frente al castillo",label:"Fuegos de Navidad (Minnie's Wonderful Christmastime), desde el hub o Main Street",short:"Fuegos de Navidad"},
   {p:"MK",start:23*60,d:20,lead:15,g:[28.4197,-81.5836],spot:"Liberty Square, al principio del recorrido",label:"Desfile de Navidad (Mickey's Once Upon a Christmastime), segunda función: verlo en Frontierland o Liberty Square, donde arranca",short:"Desfile de Navidad"}
 ];
+// Short party night (day.partyShort): the parade's first run (20:30, starts in Frontierland) and leave after the 22:00
+// fireworks, ≈ 1 h 30 more sleep after the travel days (asked 2 dic 2026).
+const PARTY_SHORT=[
+  {p:"MK",start:20*60+30,d:20,lead:25,g:[28.4197,-81.5836],spot:"Liberty Square, al principio del recorrido",label:"Desfile de Navidad (Mickey's Once Upon a Christmastime), primera función: verlo en Frontierland o Liberty Square, donde arranca",short:"Desfile de Navidad"},
+  {p:"MK",start:22*60,d:15,lead:30,g:[28.4183,-81.5812],spot:"el hub, frente al castillo",label:"Fuegos de Navidad (Minnie's Wonderful Christmastime), desde el hub o Main Street. Después, salida",short:"Fuegos de Navidad"}
+];
 const SHOWS={
   "19":[{p:"MK",start:20*60,d:20,lead:30,label:"Fuegos: Happily Ever After",short:"Fuegos"}],
   "21":[{p:"MK",start:20*60,d:20,lead:30,label:"Fuegos: Happily Ever After",short:"Fuegos"}],
@@ -525,9 +531,9 @@ const byCode=Object.fromEntries(RIDES.map(r=>[r.c,r]));
 const byId=Object.fromEntries(RIDES.map(r=>[r.id,r]));
 
 // ───────────────────────── state ─────────────────────────
-const PLAN_V=9;
+const PLAN_V=10;
 // v5 (21 oct 2026): Friday 18 starts with breakfast at the Leaky Cauldron and ends on the Hogwarts Express to Hogsmeade.
-const DAY18={trainIn:false,leaky:true,endTrain:true};
+const DAY18={trainIn:false,leaky:false,endTrain:true,gateAt:9*60+40};
 // v6 (2 dic 2026): Monday 21 is morning at Epic, rest at the hotel, and back at 19:00, when lines halve (Mario Kart
 // 115→55, Yoshi 90→30, Ministry 120→65 in the model). Agreed with the user: "dale, hacé la opción 2".
 // v7 (2 dic 2026): Universal Celestial Goodnight starts 30 min after Epic closes (official app feed: close 20:00 → show
@@ -546,7 +552,7 @@ const defaultPlan=()=>({
   order:{}, xprice:{uni:null,ll:null}, hotel:"dock"
 });
 // v3 (20 oct 2026): second Epic day on Monday 21. Older saved plans keep their settings and just get that day moved.
-const normPlan=p=>{const d=defaultPlan();if(!p||(p.v||0)<2)return d;if((p.v||0)<3&&p.days){p={...p,days:{...p.days,"21":{...(p.days["21"]||d.days["21"]),parks:["EPU"]}}}}if((p.v||0)<5&&p.days){p={...p,v:PLAN_V,days:{...p.days,"18":{...(p.days["18"]||d.days["18"]),...DAY18}}}}if((p.v||0)<6&&p.days){p={...p,v:PLAN_V,days:{...p.days,"21":{...(p.days["21"]||d.days["21"]),...DAY21}}}}if((p.v||0)<7&&p.days){p={...p,v:PLAN_V,days:{...p.days,"21":{...(p.days["21"]||d.days["21"]),...DAY21}}}}if((p.v||0)<8&&p.days){p={...p,v:PLAN_V,days:{...p.days,"20":{...(p.days["20"]||d.days["20"]),...DAY20}}}}if((p.v||0)<9&&p.days){p={...p,v:PLAN_V,days:{...p.days,"21":{...(p.days["21"]||d.days["21"]),...DAY21},"22":{...(p.days["22"]||d.days["22"]),...DAY22}}}}return {...d,...p,days:{...d.days,...(p&&p.days)}}};
+const normPlan=p=>{const d=defaultPlan();if(!p||(p.v||0)<2)return d;if((p.v||0)<3&&p.days){p={...p,days:{...p.days,"21":{...(p.days["21"]||d.days["21"]),parks:["EPU"]}}}}if((p.v||0)<5&&p.days){p={...p,v:PLAN_V,days:{...p.days,"18":{...(p.days["18"]||d.days["18"]),...DAY18}}}}if((p.v||0)<6&&p.days){p={...p,v:PLAN_V,days:{...p.days,"21":{...(p.days["21"]||d.days["21"]),...DAY21}}}}if((p.v||0)<7&&p.days){p={...p,v:PLAN_V,days:{...p.days,"21":{...(p.days["21"]||d.days["21"]),...DAY21}}}}if((p.v||0)<8&&p.days){p={...p,v:PLAN_V,days:{...p.days,"20":{...(p.days["20"]||d.days["20"]),...DAY20}}}}if((p.v||0)<9&&p.days){p={...p,v:PLAN_V,days:{...p.days,"21":{...(p.days["21"]||d.days["21"]),...DAY21},"22":{...(p.days["22"]||d.days["22"]),...DAY22}}}}if((p.v||0)<10&&p.days){p={...p,v:PLAN_V,days:{...p.days,"18":{...(p.days["18"]||d.days["18"]),...DAY18}}}}return {...d,...p,days:{...d.days,...(p&&p.days)}}};
 const S={plan:defaultPlan(),picks:{},todo:{},done:{},view:"horario",day:"21",sel:null,filters:{park:"all",hp:false,nin:false,kid:false,xmas:false},live:{},liveOk:null,ack:{}};
 let db=null, mode="local";
 
@@ -947,6 +953,9 @@ function scheduleRun(k,opts,wx){
   // and skip the hotel breakfast. Counter service, no reservation.
   const leaky=!!(day.leaky&&!opts.from&&parks[0]==="USF"&&byCode["USF-01"]);let leakyWk=0;
   if(leaky){leakyWk=walk(null,byCode["USF-01"]);gate=Math.max(open-30,Math.min(gate,Math.floor((LEAKY_BY-leakyWk-5)/5)*5));start=Math.max(gate+5,open);late=true}
+  // day.gateAt: be at the gate at this time even after a short night (Friday 18: light breakfast in the room, at Studios
+  // for the 10:00 opening, ≈ 7 h of sleep after the party; agreed 2 dic 2026 instead of the Leaky Cauldron breakfast).
+  if(day.gateAt&&!leaky&&!opts.from){gate=day.gateAt;start=Math.max(gate+10,open);bf=L.bfMin;late=false}
   const epaOn=epa&&start<open;
   ctx.epa=epaOn;ctx.start=start;ctx.first=!late||epaOn;
   const out=[...morning(k,gate,uni,bf,leaky),{type:"arrive",start:gate,end:start,label:leaky?"Llegada a Studios por la entrada principal":late?(epaOn?"Llegada, después de dormir 8 h 30: queda algo de entrada anticipada":(parks[0]==="USF"?"Llegada, después de dormir 8 h 30 (Studios no tiene entrada anticipada)":"Llegada, después de dormir 8 h 30 (sin entrada anticipada)")):epaOn?"Llegada: entrada anticipada (hotel Universal)":"Llegada a la puerta, antes de la apertura"}];
@@ -960,7 +969,7 @@ function scheduleRun(k,opts,wx){
   // day.endTrain (a Studios day): stop riding ≈ 90 min before closing, take the Hogwarts Express to Hogsmeade and see the
   // Christmas castle projection, which only shows in Islands after dark; same exit to CityWalk.
   // day.leaveBy: last day, the last ride ends by then (check-out, drive home).
-  const closeEff=Math.min(day.endTrain&&parks.length===1&&parks[0]==="USF"?close-90:close,day.leaveBy||Infinity);
+  const closeEff=day.party&&(day.partyEnd||day.partyShort)?(day.partyEnd||22*60+15):Math.min(day.endTrain&&parks.length===1&&parks[0]==="USF"?close-90:close,day.leaveBy||Infinity);
   const doLunch=()=>{
     const m=quick?25:60;
     out.push({type:"break",start:t,end:t+m,label:quick?"Almuerzo rápido: comida propia o al paso (también se come en la fila)":"Almuerzo sentados",short:quick?"Almuerzo rápido":"Almuerzo"});t+=m;lunch=true;
@@ -998,7 +1007,7 @@ function scheduleRun(k,opts,wx){
   const inPark=sh=>parks.length<2?parks.includes(sh.p):sh.p===parks[sh.start<SWITCH_AT?0:1];
   // A daily show already seen on an earlier day (Macy's parade, the castle projection) is not planned again.
   const shownBefore=new Set();{const ad=activeDays(),ix=ad.findIndex(d=>d.k===k);for(const d of ad.slice(0,Math.max(0,ix)))for(const o of schedule(d.k).items)if(o.show)shownBefore.add(o.short)}
-  const shows=[...(day.party?PARTY_SHOWS:(SHOWS[k]||[])),...UNI_SHOWS].filter(inPark).filter(sh=>!shownBefore.has(sh.short)).filter(sh=>!F||sh.start-5>F.t).sort((a,b)=>a.start-b.start);
+  const shows=[...(day.party?(day.partyShort?PARTY_SHORT:PARTY_SHOWS):(SHOWS[k]||[])),...UNI_SHOWS].filter(inPark).filter(sh=>!shownBefore.has(sh.short)).filter(sh=>!F||sh.start-5>F.t).sort((a,b)=>a.start-b.start);
   const isLast=activeDays().slice(-1)[0]?.k===k;
   // Finish an area before moving on: a small cost to change land, a big one to go back to a land already left.
   // Hubs (Celestial Park, Hollywood) are crossed anyway, so going back there is free.
@@ -1390,7 +1399,7 @@ function renderParques(){
   h+=`</tbody>`;
   $("#crowd").innerHTML=h;
   // The booked plan, day by day, with why each park goes where it goes
-  const why={"17":"Fiesta de Navidad de Mickey (16:00 a 24:00): desfile, fuegos y versiones navideñas. Magic Kingdom cierra a las 18:00 para el resto. Es el único día de Disney: tienen solo la entrada de la fiesta.","18":"Después de la fiesta: duermen ≈ 7 h 30 para llegar al desayuno del Leaky Cauldron en Diagon Alley (≈ 10:00; se sirve hasta las 10:30). Entran directo por Studios: Gringotts y Diagon Alley primero, después el resto de Studios y el desfile de Macy's. Al final del día toman el Hogwarts Express de King's Cross a Hogsmeade (el viaje en tren de las dos familias). El castillo navideño no entra ese día: Islands cierra a las 19:00 por un evento privado y recién oscurece ≈ 17:45, así que lo ven el domingo 20, que están en Islands hasta las 21:00. Van las dos familias.","19":"Epic con entrada anticipada (9:00). Es el día más tranquilo de Epic que les queda: Thrill Data pronostica 66 min de fila promedio, contra 68 a 71 del 20 al 22. Orden según Thanksgiving 2026 (Thrill Data): Mario Kart al abrir (5–40 min) y el Ministerio en la última hora (15–70, contra 60–120 a la mañana).","20":"Islands con entrada anticipada (8:00): VelociCoaster y Forbidden Journey al abrir (15–20 min, que después suben a 70–110), mientras la de 6 va a Hippogriff con un adulto; Hagrid's después, porque en los días llenos de 2026 marcó 100–120 a cualquier hora, también a las 8:15. Descanso en el hotel ≈ 12:30–15:30, cuando las filas están más altas; vuelven para el castillo navideño y terminan ≈ 20:45. Junto con el 19, es lo más pesado del viaje, antes de que empiecen las vacaciones escolares el 21. Lo que es «si da» solo entra con 30 min de fila o menos, y Toon Lagoon (te empapa) queda afuera por el frío.","21":"Epic otra vez, solo lo mejor: Mario Kart, Yoshi y Bowser Jr. con la entrada anticipada, tarde de descanso en el hotel y vuelta a las 20:30 para Mario Kart (≈ 50 min) y el show de cierre Celestial Goodnight ≈ 22:30. El Ministerio a la noche marcó 85–90 en los días llenos de 2026 (Thrill Data): solo si a las 20:45 marca 60 o menos. La familia de Florida descansa todo el día.","22":"Check-out. Islands con entrada anticipada, Hogwarts Express a Studios y vuelta a casa en auto."};
+  const why={"17":"Fiesta de Navidad de Mickey (16:00 a 24:00): desfile, fuegos y versiones navideñas. Magic Kingdom cierra a las 18:00 para el resto. Es el único día de Disney: tienen solo la entrada de la fiesta.","18":"Después de la fiesta (y del viaje desde Argentina y Miami): duermen ≈ 7 h, desayuno liviano en la habitación y a la puerta de Studios para la apertura de las 10:00. Gringotts primero (≈ 15 min a esa hora, Thrill Data 2026; a las 11:00 ya ≈ 25–40), después el resto de Studios y el desfile de Macy's. Al final del día toman el Hogwarts Express de King's Cross a Hogsmeade (el viaje en tren de las dos familias). El castillo navideño no entra ese día: Islands cierra a las 19:00 por un evento privado y recién oscurece ≈ 17:45, así que lo ven el domingo 20, que están en Islands hasta las 21:00. Van las dos familias.","19":"Epic con entrada anticipada (9:00). Es el día más tranquilo de Epic que les queda: Thrill Data pronostica 66 min de fila promedio, contra 68 a 71 del 20 al 22. Orden según Thanksgiving 2026 (Thrill Data): Mario Kart al abrir (5–40 min) y el Ministerio en la última hora (15–70, contra 60–120 a la mañana).","20":"Islands con entrada anticipada (8:00): VelociCoaster y Forbidden Journey al abrir (15–20 min, que después suben a 70–110), mientras la de 6 va a Hippogriff con un adulto; Hagrid's después, porque en los días llenos de 2026 marcó 100–120 a cualquier hora, también a las 8:15. Descanso en el hotel ≈ 12:30–15:30, cuando las filas están más altas; vuelven para el castillo navideño y terminan ≈ 20:45. Junto con el 19, es lo más pesado del viaje, antes de que empiecen las vacaciones escolares el 21. Lo que es «si da» solo entra con 30 min de fila o menos, y Toon Lagoon (te empapa) queda afuera por el frío.","21":"Epic otra vez, solo lo mejor: Mario Kart, Yoshi y Bowser Jr. con la entrada anticipada, tarde de descanso en el hotel y vuelta a las 20:30 para Mario Kart (≈ 50 min) y el show de cierre Celestial Goodnight ≈ 22:30. El Ministerio a la noche marcó 85–90 en los días llenos de 2026 (Thrill Data): solo si a las 20:45 marca 60 o menos. La familia de Florida descansa todo el día.","22":"Check-out. Islands con entrada anticipada, Hogwarts Express a Studios y vuelta a casa en auto."};
   const r=ROUTES.G,cur=routeMatch();
   $("#routes").innerHTML=`<article class="route${cur?" cur":""}"><header><b>Plan</b><span>${r.title}</span></header>
     <ol>${Object.entries(r.days).map(([k,ps])=>{const d=DAYS.find(x=>x.k===k);return `<li class="${ps[0]}"><span class="d">${d.dow} ${k}</span><span class="s"></span><span class="p"><span>${ps.map(lb).join(" ")} ${ps.map(p=>PARKS[p].name).join(" → ")}</span><span class="why">${esc(why[k]||"")} <b>${esc(whoOf(k))}.</b></span></span></li>`}).join("")}</ol>
@@ -1535,7 +1544,7 @@ const TODO=[
   ["t11","Comprar la fiesta de Navidad del jueves 17 para las dos familias","Familia de Florida: 4 × US$ 229 (US$ 975,56 con impuesto, ya en el carrito). Otra familia: 3 × US$ 229 + 1 × US$ 219 (la de 6). No reembolsable; el 20 y el 22 ya se agotaron."],
   ["t12","Cerrar los dos paquetes de Dockside","Cotizaciones: otra familia US$ 2.783,15 y familia de Florida US$ 2.793,80, del 17 al 22, con impuestos. Pedir habitaciones cerca y confirmar que siga la promo de 25%."],
   ["t17","Decidir si hacen el desayuno del Grinch (Islands)","Reserva previa, se agota. 2026: reservas abiertas desde el 27 oct; de miércoles a domingo y, en las vacaciones de Navidad, también lunes y martes (o sea, 21 y 22 posibles). Precio: US$ 64.99 adulto y 38.99 menor + impuestos (Favorite Grampy Travels) o 69.21 y 43.59 con impuesto (TouringPlans): confirmar en la web de Universal. Choca con la entrada anticipada de Islands; si lo quieren, el mejor día es el 22. Revisado 2 dic 2026."],
-  ["t16","Desayuno del Leaky Cauldron: viernes 18 ≈ 10:00","Plan: entran a Studios ≈ 9:50 y desayunan en el Leaky Cauldron (Diagon Alley) antes del corte de las 10:30. Sin voucher se pide en el mostrador. Con el voucher de desayuno del paquete, los días que Studios abre a las 10:00 (el 18 sí) los hacen entrar a Diagon Alley ≈ 9:00, una hora antes (Favorite Grampy Travels; TouringPlans; sin confirmación oficial 2026): desayunan 9:00–9:45 y quedan primeros en Gringotts. Gana ≈ 1 hora de parque en un día que cierra 19:00, a cambio de ≈ 1 hora menos de sueño después de la fiesta (≈ 6 h). Las filas de la primera hora de Studios ya son bajas (Gringotts ≈ 15, Thrill Data 2026), así que lo que suma es tiempo, no fila. Pedir a la agencia los vouchers (≈ US$ 20 adulto y 14 menor) y decidir la noche del 17 según el cansancio."],
+  ["t16","Leaky Cauldron: ¿almuerzo el viernes 18?","Desayuno descartado (2 dic 2026): en la habitación y a Studios 10:00, con las mismas horas de sueño suman 2 atracciones y Gringotts con ≈ 15 min en vez de 25–40. Si quieren la experiencia, el Leaky Cauldron también sirve almuerzo (al lado de Gringotts, ≈ US$ 20 adulto). El voucher con entrada 9:00 no vale la pena: ≈ 1 h menos de sueño después del viaje y la fiesta."],
   ["t18","Familia de Florida: confirmar la entrada de residente y el Epic opcional","Entrada de residente de 3 días Park-to-Park, mismo hotel (Dockside, con entrada anticipada). Confirmar que incluye Epic y cuánto cuesta sumar un día más de Epic para el lunes 21. El plan pone todos los imperdibles entre el 17 y el 20, los días que van las dos familias."],
   ["t15","Confirmar con la agencia los 2 días de Epic (sábado 19 y lunes 21)","La agencia ya dijo que la entrada del paquete permite repetir Epic: que lo confirmen para esas dos fechas. Si al final no quieren volver, cambien el parque del lunes en el Horario y el día se rearma solo."],
   ["t14","Cancelar el Airbnb","Se puede cancelar sin costo. Hacerlo cuando los paquetes estén confirmados."],
