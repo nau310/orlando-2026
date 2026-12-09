@@ -721,6 +721,8 @@ const rankOf=r=>{if(r.show)return [5,8,10][r.show.rank-1]||12+r.show.rank;const 
 function defaultPick(r){
   // Santa is the girl's stop while the others ride TRON (KID_ALT); teacups, Laugh Floor and Frozen only if there is time.
   if(r.c==="MK-S9") return "no";
+  // Peter Pan: the user doesn't plan to ride it (9 dic 2026: "peter pan ... me parece que no vamos").
+  if(r.c==="MK-03") return "no";
   if(XMAS_OPTIONAL.has(r.c)||SHOW_OPTIONAL.has(r.c)) return "maybe";
   if(isXmas(r)&&!(r.show&&r.show.kid6==="no")) return "must";
   if(r.show) return r.show.rank===1&&r.show.kid6!=="no"?"must":r.show.rank<=3?"maybe":"no";
@@ -944,7 +946,7 @@ function bedtime(k){
 //  20 Islands: VelociCoaster + Hippogriff (the girl, in parallel) + Forbidden Journey in early admission, Hagrid's ≈ 10:00
 //  (320 with 4 of 6 imperdibles → 258 with all 6). 22: unchanged (90).
 const ORDER_DATA={
-  "17":{parks:"MK",seq:["MK-05","MK-07","MK-09","MK-08","MK-03","MK-02","MK-01","MK-04"]},
+  "17":{parks:"MK",seq:["MK-05","MK-07","MK-09","MK-08","MK-02","MK-01","MK-04"]},
   "18":{parks:"USF",seq:["USF-01","USF-04","USF-05","USF-03","USF-07","USF-08","USF-06","USF-02"]},
   "19":{parks:"EPU",seq:["EPU-02","EPU-04","EPU-05","EPU-10","EPU-03","EPU-S1","EPU-S2","EPU-06","EPU-08","EPU-01"]},
   "20":{parks:"IOA",seq:["IOA-05","IOA-02","IOA-01","IOA-08","IOA-10","IOA-S1","IOA-S3","IOA-07","IOA-09","IOA-13"]},
