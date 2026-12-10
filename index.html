@@ -959,7 +959,7 @@ const ORDER_DATA={
   // Simpsons). Replayed against 17 real party nights and the 6 Thanksgiving-week days, with and without the posted→real
   // discount. Mine-Cart stays on the 19th (asked 9 dic 2026: "lo decidimos después").
   "17":{parks:"MK",seq:["MK-05","MK-07","MK-01","MK-02"]},
-  "18":{parks:"USF",seq:["USF-01","USF-04","USF-05","USF-03","USF-06","USF-02"]},
+  "18":{parks:"USF",seq:["USF-01","USF-04","USF-05","USF-03","USF-07","USF-02"]},
   "19":{parks:"EPU",seq:["EPU-02","EPU-04","EPU-03","EPU-S1","EPU-06","EPU-08","EPU-S2","EPU-01"]},
   "20":{parks:"IOA",seq:["IOA-05","IOA-02","IOA-01","IOA-08","IOA-S1","IOA-07","IOA-09"]},
   "21":{parks:"EPU",seq:["EPU-02","EPU-04","EPU-10"]},
@@ -983,10 +983,10 @@ const DAY_PLAN={
     {id:"cena17",at:18*60+15,meal:"snack",m:30,g:[28.4188,-81.5789],short:"Cena",label:"Cena rápida en Cosmic Ray's (mostrador, al lado de TRON) o con lo que traen (Disney deja entrar comida). Desde las 19:00, ahí mismo: galleta y chocolate caliente gratis, y el baile de Stitch"},
     {id:"treats17",after:["MK-02","MK-01"],at:19*60,until:21*60+5,short:"Treats y paseo",label:"Chocolate caliente y galletas gratis sin apuro (cada puesto lleva menos de 5′): pretzel con forma de muñeco de nieve en Gaston's Tavern y galleta en la estación de Storybook Circus, los dos al lado de Seven Dwarfs. A las 21:15, al hub"}
   ]},
-  "18":{parks:"USF",soft:["USF-06"],maybe:["USF-07"],skip:["USF-09","USF-11"],stops:[
+  "18":{parks:"USF",soft:[],maybe:[],skip:["USF-09","USF-11","USF-06"],stops:[
     {id:"diagon18",after:"USF-01",m:75,pos:"USF-01",short:"Diagon Alley",label:"Diagon Alley con tiempo: show de Ollivanders (10–15′ de fila) y la varita interactiva ($63 u $85; sirve en los tres mundos de Harry Potter), Butterbeer caliente para compartir ($10, en Hopping Pot o Leaky Cauldron), Weasleys' Wizard Wheezes, la casa de cambio de Gringotts con el duende, el callejón Knockturn y el dragón que tira fuego cada 10–15′"},
     {id:"spring18",after:"USF-05",latest:14*60+30,meal:"lunch",m:60,pos:"USF-05",short:"Almuerzo en Springfield",label:"Almuerzo rápido en Krusty Burger (mostrador o pedido por la app, ≈ $14 el plato; Flaming Moe sin alcohol $9,50) y de postre la dona gigante de Lard Lad para compartir (≈ $12, rinde para 3–4: dos para los 8). Después Kwik-E-Mart, fotos con los personajes (horarios en la app) y Kang & Kodos para la de 6"},
-    {id:"ny18",after:"USF-06",latest:16*60+15,until:16*60+55,short:"New York navideño",label:"Holiday Tribute Store (los 100 años del desfile de Macy's; entrada libre, 20–30′) y merienda en los puestos navideños de New York, al lado de donde pasa el desfile"}
+    {id:"ny18",after:"USF-07",latest:16*60+15,until:16*60+55,short:"New York navideño",label:"Holiday Tribute Store (los 100 años del desfile de Macy's; entrada libre, 20–30′) y merienda en los puestos navideños de New York, al lado de donde pasa el desfile"}
   ]},
   "19":{parks:"EPU",maybe:["EPU-10"],inLine:["EPU-01"],notBefore:{"EPU-01":20*60+40},stops:[
     {id:"llaves19",after:"EPU-04",m:75,pos:"EPU-05",uses:["EPU-05"],short:"Llaves de Nintendo",label:"Power-Up Band (una por familia: los hermanos se turnan): juntar 3 llaves en los minijuegos del nivel de arriba (los de grupo —Piranha Plant, Thwomp y Bob-omb— se juegan de a varios con una sola pulsera) y el desafío final, Bowser Jr. Shadow Showdown (5–10′ de fila; entra todo el grupo). Un snack antes de la fila de Mine-Cart: son ≈ 2 horas (103–129′ típicos; por single rider, separados, puede ser la mitad)"},
@@ -1005,7 +1005,7 @@ const DAY_PLAN={
     {id:"noche21",at:19*60+30,until:20*60+30,pos:"EPU-05",short:"Nintendo de noche",label:"Ya cenados en el hotel: Super Nintendo World iluminado, bloques y minijuegos con la pulsera, mientras baja la fila de Mario Kart (≈ 80 a las 19:30, ≈ 50 a las 20:30). "},
     {id:"fin21",after:"EPU-02",at:20*60+45,until:22*60,pos:"EPU-07",short:"Nintendo y compras",label:"Última vuelta por Super Nintendo World de noche (Bowser Jr. Shadow Showdown suele tener 5–10′) y, camino a la salida, Nintendo Super Star Store en Celestial Park. Al cierre se ubican para Celestial Goodnight"}
   ]},
-  "22":{parks:"IOA,USF",maybe:["USF-07"],skip:["IOA-15","USF-09","USF-11","IOA-13","IOA-14","IOA-S3","IOA-06","IOA-10","IOA-03","USF-08","USF-S1"],maxWait:{"USF-01":45},stops:[
+  "22":{parks:"IOA,USF",maybe:["USF-07"],skip:["IOA-15","USF-09","USF-11","IOA-13","IOA-14","IOA-S3","IOA-06","IOA-10","IOA-03","USF-08","USF-S1","USF-06","USF-S3"],maxWait:{"USF-01":45},stops:[
     {id:"hogs22",after:"IOA-02",at:8*60+30,m:30,short:"Despedida de Hogsmeade",label:"Despedida de Hogsmeade: Honeydukes, una postal con matasellos en Owl Post y Butterbeer. Después, el Hogwarts Express a Londres"},
     {id:"diagon22",after:"USF-01",latest:11*60,m:30,pos:"USF-01",short:"Despedida de Diagon Alley",label:"Despedida de Diagon Alley: helado de Butterbeer en Florean Fortescue ($7) y últimas compras. Se llevan en la mano: el envío al hotel no corre el día del check-out"},
     {id:"spring22",after:"USF-05",latest:12*60+30,meal:"lunch",m:45,pos:"USF-05",short:"Almuerzo en Springfield",label:"Almuerzo rápido en Springfield (Krusty Burger, el pollo de Cletus o la pizza de Luigi; mostrador o pedido por la app, ≈ $14) y lo que haya quedado: la dona gigante, Kwik-E-Mart, fotos"}
