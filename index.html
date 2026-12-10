@@ -1823,12 +1823,31 @@ function renderLiveCtl(){
    <span class="src">${day.parks.map(lb).join(" ")} ${day.parks.map(p=>PARKS[p].name).join(" + ")}</span>
    <button class="btn sm quiet" id="live-refresh">${g("refresh")}Actualizar <span id="live-count"></span></button>`;
 }
+const MEET_RX=/meet|character|greet|knight bus|residents|santa|grinch/i;
+// Stop text keyword → feed name fragment, to show today's times on the stop where the plan suggests that character.
+const MEET_KEYS=[["Mario y Luigi","Mario and Luigi"],["Peach","Princess Peach"],["Toad","Meet Toad"],["Donkey Kong","Meet Donkey Kong"],["Toothless","Toothless"],["Grinch","Grinch"],["Bob Esponja","SpongeBob"],["Simpsons","Simpsons"],["Homer","Simpsons"],["superhéroes","Spider-Man and the Marvel"],["Gato en el Sombrero","Seuss Character"],["Knight Bus","Knight Bus"],["Darkmoor","Darkmoor"],["Papá Noel","Santa"],["Anna y Elsa","Anna"]];
+function meetTimes(label,from,to){
+  if(!S.meets||!S.meets.length||!label)return "";
+  const out=[];
+  for(const [kw,feed] of MEET_KEYS){if(!label.includes(kw))continue;
+    for(const m of S.meets){if(!m.n.includes(feed))continue;const t=m.times.filter(x=>x>=from-30&&x<=to+30);
+      if(t.length&&!out.some(o=>o.startsWith(m.n)))out.push(m.n.replace(/^Meet /,"")+" "+t.map(hm).join(", "))}}
+  return out.length?" · hoy: "+out.join(" · "):"";
+}
 async function fetchLive(){
   if(window.__SIM)return; // a simulated day must not show today's real lines
   const day=S.plan.days[liveDay];
   try{
     const res=await Promise.all(day.parks.map(p=>fetch(`https://api.themeparks.wiki/v1/entity/${PARKS[p].id}/live`).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})));
     S.liveOk=true;liveAt=new Date();
+    // Character meets with today's times, from the same official feed (asked 9 dic 2026: "ver los horarios de los
+    // personajes para integrarlos en el plan").
+    S.meets=[];
+    res.forEach((j,pi)=>{for(const e of j.liveData||[]){
+      if(e.entityType!=="SHOW"||!MEET_RX.test(e.name))continue;
+      const times=(e.showtimes||[]).map(x=>x.startTime&&x.startTime.slice(11,16)).filter(Boolean).map(t=>+t.slice(0,2)*60+ +t.slice(3,5));
+      if(times.length) S.meets.push({p:day.parks[pi],n:e.name.replace(/™|®/g,""),times});
+    }});
     for(const j of res) for(const e of j.liveData||[]){
       const r=byId[e.id];if(!r)continue;
       const w=e.queue?.STANDBY?.waitTime??null;
@@ -1858,7 +1877,8 @@ function renderLive(){
   let pb=`<div class="bh"><b>Plan del ${esc(d.label.toLowerCase())}</b><span class="src">${whoOf(k)?esc(whoOf(k))+" · ":""}fila plan → ahora</span></div>`;
   for(const it of list){
     if(it.type!=="ride"){const past=isToday&&it.end<=now;
-      pb+=`<div class="brow brk${past?" past":""}"><span class="tm">${hm(it.start)}</span><span class="cd"></span><span class="nm">${esc(it.type==="arrive"?"Llegada a la puerta":it.label)}</span><span class="pl"></span><span></span><span></span></div>`;continue}
+      const mt=isToday?meetTimes(it.label,it.start,it.end):"";
+      pb+=`<div class="brow brk${past?" past":""}"><span class="tm">${hm(it.start)}</span><span class="cd"></span><span class="nm">${esc(it.type==="arrive"?"Llegada a la puerta":it.label)}${mt?`<small><b>${esc(mt)}</b></small>`:""}</span><span class="pl"></span><span></span><span></span></div>`;continue}
     const r=it.ride;const lv=S.live[r.id];const key=k+"_"+r.c;const dn=!!S.done[key]?.v;
     const down=lv&&lv.status&&lv.status!=="OPERATING";
     const chg=lv&&S.ack[r.id]===false;
@@ -1885,6 +1905,11 @@ function renderLive(){
   for(const {r,lv} of withLive.slice(0,10)){
     const ratio=lv.wait/r.w;
     nb+=`<div class="brow"><span class="tm">${lv.wait}′</span><span class="cd">${lb(r.p)}</span><span class="nm">${esc(r.n)}<small>${r.c} · ${esc(r.l)} · ${eligLabel[elig(r,S.plan.kidCm)].toLowerCase()}</small></span><span class="pl">típica ${r.w}′</span><span class="flap" style="font-size:14px">${ratio<.5?"muy bien":ratio<.8?"bien":"normal"}</span><span></span></div>`;
+  }
+  if(isToday&&S.meets&&S.meets.length){
+    const up=S.meets.map(m=>({...m,t:m.times.filter(x=>x>=now-10)})).filter(m=>m.t.length).sort((a,b)=>a.t[0]-b.t[0]);
+    nb+=`<div class="bh" style="margin-top:14px"><b>Personajes hoy</b><span class="src">horarios de la app oficial</span></div>`;
+    nb+=up.length?up.map(m=>`<div class="brow"><span class="tm">${hm(m.t[0])}</span><span class="cd">${lb(m.p)}</span><span class="nm">${esc(m.n.replace(/^Meet /,""))}<small>${esc(m.t.map(hm).join(", "))}</small></span><span class="pl"></span><span></span><span></span></div>`).join(""):`<div class="empty">No quedan encuentros con horario por hoy.</div>`;
   }
   $("#now-board").innerHTML=nb;
   renderReplan();
