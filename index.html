@@ -252,8 +252,9 @@ input.num{width:84px;border:1.5px solid var(--ink);background:var(--sheet);paddi
 .brow.down .nm .rn,.brow.down .flap{text-decoration:line-through;color:var(--ink-3)}
 .brow.down .nm small b{color:var(--no)}
 .brow .nm small .roof{white-space:nowrap}.brow .nm small .roof svg{width:12px;height:12px;vertical-align:-2px}
-.brow.done{opacity:.5}
-.brow.done .nm{text-decoration:line-through}
+.brow.done{opacity:.6}
+.brow.done .nm small .hecha{color:var(--ok);font-weight:650}
+.brow.done .iconbtn{background:var(--ok);border-color:var(--ok);color:#fff}
 .brow .pl{text-align:right;color:var(--ink-3);font-size:12.5px}
 .empty{padding:28px 16px;color:var(--ink-2);text-align:center}
 .notice{border:1.5px dashed var(--ink-2);padding:12px 14px;background:var(--sheet);font-size:14px;margin-bottom:14px}
@@ -1393,7 +1394,9 @@ function setTodo(id,v){
 }
 function setDone(key,v){
   S.done[key]={v,at:Date.now()};
-  if(db) db.doc("done/"+key).set({v,at:Date.now()}).catch(()=>{});
+  // In a simulation the marks are kept apart (in memory only), so practising never marks the real day (12 dic 2026).
+  if(window.__SIM){}
+  else if(db) db.doc("done/"+key).set({v,at:Date.now()}).catch(()=>{});
   else LS.set("done",S.done);
   renderLive();
 }
@@ -1401,7 +1404,7 @@ function flashSync(msg){const el=$("#sync");el.innerHTML=`<span class="dot"></sp
 
 async function connect(){
   S.plan=normPlan(LS.get("plan",{}));
-  S.picks=LS.get("picks",{});S.todo=LS.get("todo",{});S.done=LS.get("done",{});
+  S.picks=LS.get("picks",{});S.todo=LS.get("todo",{});S.done=window.__SIM?{}:LS.get("done",{});
   // hosted live link: #v1.<base64 plan>
   const hs=location.hash;
   if(hs.startsWith("#v1.")){try{const o=JSON.parse(decodeURIComponent(escape(atob(hs.slice(4)))));if(o.plan){S.plan=normPlan(o.plan);S.picks=o.picks||{};S.view="hoy";S.day=o.day||S.day;LS.set("plan",S.plan);LS.set("picks",S.picks);try{history.replaceState(null,"",location.pathname)}catch(e){}}}catch(e){}}
@@ -1415,7 +1418,7 @@ async function connect(){
   db.doc("plan/main").onSnapshot(s=>{const v=s.data();if(v){S.plan=normPlan(v);render()}},()=>{});
   db.collection("picks").onSnapshot(s=>{const o={};s.docs.forEach(x=>o[x.id]=x.data());S.picks=o;render()},()=>{});
   db.collection("todo").onSnapshot(s=>{const o={};s.docs.forEach(x=>o[x.id]=x.data());S.todo=o;renderTodo()},()=>{});
-  db.collection("done").onSnapshot(s=>{const o={};s.docs.forEach(x=>o[x.id]=x.data());S.done=o;renderLive()},()=>{});
+  if(!window.__SIM)db.collection("done").onSnapshot(s=>{const o={};s.docs.forEach(x=>o[x.id]=x.data());S.done=o;renderLive()},()=>{});
 }
 
 // ───────────────────────── views ─────────────────────────
@@ -1831,7 +1834,7 @@ function renderEditbars(){
 }
 function renderMine(){
   const el=$("#mine-notice");if(!el)return;
-  el.innerHTML=(window.__SIM?`<p class="notice" style="margin-top:12px"><b>Simulación:</b> la página cree que en Orlando es el ${esc(window.__SIM.replace("T"," a las "))}. <a href="?">Salir</a></p>`:"")+(isMine()&&!S.edit?`<p class="notice" style="margin-top:12px">Este celular tiene cambios propios: no es el plan acordado que ven los demás. Para que lo vean, mandales el enlace («Copiar enlace con mis cambios», en Días). <button class="btn sm quiet" data-reset="${S.resetArm?2:1}">${S.resetArm?"Tocá de nuevo para confirmar":"Volver al plan acordado"}</button></p>`:"");
+  el.innerHTML=(window.__SIM?`<p class="notice" style="margin-top:12px"><b>Simulación:</b> la página cree que en Orlando es el ${esc(window.__SIM.replace("T"," a las "))}. Lo que marques como hecho acá es solo para practicar: no se guarda ni toca el plan real. <a href="?">Salir</a></p>`:"")+(isMine()&&!S.edit?`<p class="notice" style="margin-top:12px">Este celular tiene cambios propios: no es el plan acordado que ven los demás. Para que lo vean, mandales el enlace («Copiar enlace con mis cambios», en Días). <button class="btn sm quiet" data-reset="${S.resetArm?2:1}">${S.resetArm?"Tocá de nuevo para confirmar":"Volver al plan acordado"}</button></p>`:"");
 }
 function shareLink(){
   const enc=btoa(unescape(encodeURIComponent(JSON.stringify({plan:S.plan,picks:S.picks}))));
@@ -1923,7 +1926,7 @@ function renderLive(){
     const r=it.ride;const lv=S.live[r.id]; const key=k+"_"+r.c;const dn=!!S.done[key]?.v;
     const down=lv&&lv.status&&lv.status!=="OPERATING";
     const chg=lv&&S.ack[r.id]===false;
-    pb+=`<div class="brow${down?" down":""}${dn?" done":""}" data-flip="${r.id}"><span class="tm">${hm(it.start+it.walk)}</span><span class="cd">${lb(r.p)}</span><span class="nm"${down?` title="Tachada: según el parque, ahora está ${lv.status==="DOWN"?"detenida":"cerrada"}. Se destacha sola cuando vuelve a funcionar."`:""}><span class="rn">${esc(r.n)}</span><small>${esc(r.l)}${r.t.includes("indoor")?` · <span class="roof">${g("roof")} bajo techo</span>`:""}${r.t.includes("water")?" · te mojás":""}${it.transfer?" · cambio de parque":""}${it.rs?" · Rider Switch":""}${it.sr?" · Single rider":""}${it.soft?" · si da":""}${down?" · <b>"+(lv.status==="DOWN"?"detenida ahora":"cerrada ahora")+(isToday?"":" (hoy)")+"</b>":""}</small></span><span class="pl">${it.wait}′ plan</span><span class="flap${chg?" chg":""}${lv?.flip?" flip":""}" data-ack="${r.id}" role="button" tabindex="0" aria-label="Espera ahora">${lv&&lv.wait!=null?lv.wait+"′":"–"}</span>${it.transfer?"<span></span>":`<button class="iconbtn" data-done="${key}" aria-pressed="${dn}" aria-label="${dn?"Desmarcar":"Marcar hecha"} ${esc(r.n)}" title="${dn?"Desmarcar: vuelve a quedar pendiente":"Marcar como hecha: el plan sigue desde la próxima (se guarda en este celular)"}">${g("check")}</button>`}</div>`;
+    pb+=`<div class="brow${down?" down":""}${dn?" done":""}" data-flip="${r.id}"><span class="tm">${hm(it.start+it.walk)}</span><span class="cd">${lb(r.p)}</span><span class="nm"${down?` title="Tachada: según el parque, ahora está ${lv.status==="DOWN"?"detenida":"cerrada"}. Se destacha sola cuando vuelve a funcionar."`:""}><span class="rn">${esc(r.n)}</span><small>${esc(r.l)}${r.t.includes("indoor")?` · <span class="roof">${g("roof")} bajo techo</span>`:""}${r.t.includes("water")?" · te mojás":""}${it.transfer?" · cambio de parque":""}${it.rs?" · Rider Switch":""}${it.sr?" · Single rider":""}${it.soft?" · si da":""}${down?" · <b>"+(lv.status==="DOWN"?"detenida ahora":"cerrada ahora")+(isToday?"":" (hoy)")+"</b>":""}${dn?` · <span class="hecha">✓ hecha</span>`:""}</small></span><span class="pl">${it.wait}′ plan</span><span class="flap${chg?" chg":""}${lv?.flip?" flip":""}" data-ack="${r.id}" role="button" tabindex="0" aria-label="Espera ahora">${lv&&lv.wait!=null?lv.wait+"′":"–"}</span>${it.transfer?"<span></span>":`<button class="iconbtn" data-done="${key}" aria-pressed="${dn}" aria-label="${dn?"Desmarcar":"Marcar hecha"} ${esc(r.n)}" title="${dn?"Desmarcar: vuelve a quedar pendiente":"Marcar como hecha: el plan sigue desde la próxima (se guarda en este celular)"}">${g("check")}</button>`}</div>`;
   }
   if(!rides.length) pb+=`<div class="empty">No hay atracciones en el plan de este día.</div>`;
   // Ahora / Sigue, only on the day itself
