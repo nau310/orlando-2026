@@ -315,6 +315,9 @@ details.planb.alert{border-color:var(--no);border-width:2.5px}
 .nowcard .n{font-weight:700}
 .brow.brk{background:repeating-linear-gradient(135deg,transparent 0 6px,var(--rule-2) 6px 7px)}
 .brow.brk .nm{white-space:normal;color:var(--ink-2)}
+.brow.brk:has(.det){align-items:start}
+.brow.brk .nm .rn{display:block;color:var(--ink)}
+.brow.brk .nm .det{display:block;font-weight:400;color:var(--ink-2);font-size:14px;line-height:1.5;margin-top:2px;max-width:78ch}
 .brow.past:not(.done){opacity:.75}
 .masnav{margin-bottom:6px;flex-wrap:wrap}
 #v-mas{padding-top:16px}
@@ -662,6 +665,13 @@ function elig(r,cm){
 const eligLabel={yes:"Puede",edge:"Al límite",no:"No puede"};
 function eligChip(r){const e=elig(r,S.plan.kidCm);return `<span class="elig ${e}">${eligLabel[e]}</span>`}
 function hInfo(r){return r.h?`${r.h} in · ${Math.round(inToCm(r.h))} cm`:"Sin mínimo"}
+// Plan stops (meals, shows, rests): a short bold title and the detail in regular weight, because long text all
+// in bold was hard to read (12 dic 2026).
+function brkText(it){
+  const lab=it.type==="arrive"?"Llegada a la puerta":it.label;
+  if(it.type!=="arrive"&&it.short&&lab.length>it.short.length+20) return `<span class="rn">${esc(it.short)}</span><span class="det">${esc(lab)}</span>`;
+  return lab.length>90?`<span class="det">${esc(lab)}</span>`:esc(lab);
+}
 function glyphs(r){
   let s="";
   if(r.t.includes("indoor"))s+=g("roof","Bajo techo");
@@ -761,7 +771,7 @@ const LEAKY_BY=10*60;
 function morning(k,gate,uni,bfMin,noBf){
   const L=LODGE[S.plan.hotel]||LODGE.dock;bfMin=noBf?0:bfMin||L.bfMin;
   const ad=activeDays();
-  if(ad[0]?.k===k) return [{type:"morning",start:gate-25,end:gate,short:"Desde casa: estacionar",label:gate>=12*60?"Llegan, dejan las valijas en el hotel y van a Magic Kingdom: estacionar y caminar a la puerta":"Llegan desde casa: desayuno en la ruta, estacionar y caminar a la puerta"}];
+  if(ad[0]?.k===k) return [{type:"morning",start:gate-25,end:gate,short:gate>=12*60?"Hotel y estacionamiento":"Llegada y estacionamiento",label:gate>=12*60?"Llegan, dejan las valijas en el hotel y van a Magic Kingdom: estacionar y caminar a la puerta":"Llegan desde casa: desayuno en la ruta, estacionar y caminar a la puerta"}];
   const tr=uni?L.uni:L.mk;
   const last=ad.at(-1)?.k===k;
   const leave=gate-tr.t-tr.m, bfEnd=leave-5, bfStart=bfEnd-bfMin, wake=bfStart-NIGHT.ready;
@@ -1885,7 +1895,7 @@ function renderLive(){
   for(const it of list){
     if(it.type!=="ride"){const past=isToday&&it.end<=now;
       const mt=isToday?meetTimes(it.label,it.start,it.end):"";
-      pb+=`<div class="brow brk${past?" past":""}"><span class="tm">${hm(it.start)}</span><span class="cd"></span><span class="nm">${esc(it.type==="arrive"?"Llegada a la puerta":it.label)}${mt?`<small><b>${esc(mt)}</b></small>`:""}</span><span class="pl"></span><span></span><span></span></div>`;continue}
+      pb+=`<div class="brow brk${past?" past":""}"><span class="tm">${hm(it.start)}</span><span class="cd"></span><span class="nm">${brkText(it)}${mt?`<small><b>${esc(mt)}</b></small>`:""}</span><span class="pl"></span><span></span><span></span></div>`;continue}
     const r=it.ride;const lv=S.live[r.id]; const key=k+"_"+r.c;const dn=!!S.done[key]?.v;
     const down=lv&&lv.status&&lv.status!=="OPERATING";
     const chg=lv&&S.ack[r.id]===false;
