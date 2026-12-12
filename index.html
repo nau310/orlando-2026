@@ -318,6 +318,9 @@ details.planb.alert{border-color:var(--no);border-width:2.5px}
 .brow.brk:has(.det){align-items:start}
 .brow.brk .nm .rn{display:block;color:var(--ink)}
 .brow.brk .nm .det{display:block;font-weight:400;color:var(--ink-2);font-size:14px;line-height:1.5;margin-top:2px;max-width:78ch}
+.brow.brk .nm .det b,.brow.brk .nm .det-l b{font-weight:650;color:var(--ink)}
+.brow.brk .nm .det-l{margin:4px 0 2px;padding-left:18px;font-weight:400;color:var(--ink-2);font-size:13.5px;line-height:1.45;max-width:78ch}
+.brow.brk .nm .det-l li{margin:2px 0}
 .brow.past:not(.done){opacity:.75}
 .masnav{margin-bottom:6px;flex-wrap:wrap}
 #v-mas{padding-top:16px}
@@ -669,8 +672,16 @@ function hInfo(r){return r.h?`${r.h} in · ${Math.round(inToCm(r.h))} cm`:"Sin m
 // in bold was hard to read (12 dic 2026).
 function brkText(it){
   const lab=it.type==="arrive"?"Llegada a la puerta":it.label;
-  if(it.type!=="arrive"&&it.short&&lab.length>it.short.length+20) return `<span class="rn">${esc(it.short)}</span><span class="det">${esc(lab)}</span>`;
-  return lab.length>90?`<span class="det">${esc(lab)}</span>`:esc(lab);
+  if(it.type!=="arrive"&&it.short&&lab.length>it.short.length+20) return `<span class="rn">${esc(it.short)}</span>${detHtml(lab)}`;
+  return lab.length>90?detHtml(lab):esc(lab);
+}
+// Long stop text with some hierarchy (12 dic 2026): the first sentence says what it is; the rest are tips, one per
+// line. Times (21:25, ≈ 20:50–21:05) go in bold so the schedule stands out.
+function detHtml(lab){
+  const parts=lab.split(/(?<=[.!?)])\s+(?=[A-ZÁÉÍÓÚÑ¿¡])/).map(x=>x.trim()).filter(Boolean);
+  const hl=t=>esc(t).replace(/(≈\s?)?\b\d{1,2}:\d{2}(\s?[–-]\s?\d{1,2}:\d{2})?\b/g,m=>`<b>${m}</b>`);
+  const head=`<span class="det">${hl(parts[0])}</span>`;
+  return parts.length>1?head+`<ul class="det-l">${parts.slice(1).map(x=>`<li>${hl(x)}</li>`).join("")}</ul>`:head;
 }
 function glyphs(r){
   let s="";
