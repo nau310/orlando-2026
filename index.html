@@ -1851,6 +1851,19 @@ function renderLiveCtl(){
    <span class="src">${day.parks.map(lb).join(" ")} ${day.parks.map(p=>PARKS[p].name).join(" + ")}</span>
    <button class="btn sm quiet" id="live-refresh">${g("refresh")}Actualizar <span id="live-count"></span></button>`;
 }
+// Where each character meet is (12 dic 2026: the feed gives times, not places). Lands from the official park maps;
+// meets not listed fall back to the place in their own name ("at Town Square Theater") or to "ver la app oficial".
+const MEET_PLACE=[
+  [/Mario and Luigi|Princess Peach|Meet Toad\b/i,"Super Nintendo World"],[/Captain Cacao|Donkey Kong/i,"Super Nintendo World, zona de Donkey Kong"],
+  [/Toothless|Hiccup/i,"Isle of Berk"],[/Monster|Dark Universe/i,"Dark Universe"],
+  [/Spider-Man|Marvel/i,"Marvel Super Hero Island"],[/Comic Book/i,"Toon Lagoon"],[/Seuss|Grinch/i,"Seuss Landing"],
+  [/SpongeBob/i,"frente a SpongeBob StorePants, cerca de E.T."],[/TRANSFORMERS/i,"Production Central, al lado de Transformers"],
+  [/Hollywood Character/i,"Hollywood"],[/DreamWorks Character|Shrek|Earl the Squirrel/i,"DreamWorks Land"],
+  [/Simpsons/i,"Springfield"],[/Knight Bus/i,"Londres, frente a King's Cross"],[/Minion/i,"Minion Land"],
+  [/Ariel/i,"Fantasyland, al lado de Under the Sea"],[/Pete's Silly Sideshow|Storybook Circus/i,"Storybook Circus (Fantasyland)"],
+  [/Princess Fairytale Hall/i,"Princess Fairytale Hall (Fantasyland)"],[/Town Square Theater|Jack and Sally/i,"Town Square Theater (Main Street)"],
+  [/Character Greetings at Mickey/i,"varios lugares: ver el mapa de la fiesta"]];
+function meetPlace(n){for(const [rx,pl] of MEET_PLACE)if(rx.test(n))return pl;const m=/ at (.+)$/.exec(n);return m?m[1]:"lugar: ver la app oficial"}
 const MEET_RX=/meet|character|greet|knight bus|residents|santa|grinch/i;
 // Stop text keyword → feed name fragment, to show today's times on the stop where the plan suggests that character.
 const MEET_KEYS=[["Mario y Luigi","Mario and Luigi"],["Peach","Princess Peach"],["Toad","Meet Toad"],["Donkey Kong","Meet Donkey Kong"],["Toothless","Toothless"],["Grinch","Grinch"],["Bob Esponja","SpongeBob"],["Simpsons","Simpsons"],["Homer","Simpsons"],["superhéroes","Spider-Man and the Marvel"],["Gato en el Sombrero","Seuss Character"],["Knight Bus","Knight Bus"],["Darkmoor","Darkmoor"],["Papá Noel","Santa"],["Anna y Elsa","Anna"]];
@@ -1937,7 +1950,7 @@ function renderLive(){
   if(isToday&&S.meets&&S.meets.length){
     const up=S.meets.map(m=>({...m,t:m.times.filter(x=>x>=now-10)})).filter(m=>m.t.length).sort((a,b)=>a.t[0]-b.t[0]);
     nb+=`<div class="bh" style="margin-top:14px"><b>Personajes hoy</b><span class="src">horarios de la app oficial</span></div>`;
-    nb+=up.length?up.map(m=>`<div class="brow"><span class="tm">${hm(m.t[0])}</span><span class="cd">${lb(m.p)}</span><span class="nm">${esc(m.n.replace(/^Meet /,""))}<small>${esc(m.t.map(hm).join(", "))}</small></span><span class="pl"></span><span></span><span></span></div>`).join(""):`<div class="empty">No quedan encuentros con horario por hoy.</div>`;
+    nb+=up.length?up.map(m=>`<div class="brow"><span class="tm">${hm(m.t[0])}</span><span class="cd">${lb(m.p)}</span><span class="nm">${esc(m.n.replace(/^Meet /,""))}<small><b>📍 ${esc(meetPlace(m.n))}</b> · ${esc(m.t.map(hm).join(", "))}</small></span><span class="pl"></span><span></span><span></span></div>`).join(""):`<div class="empty">No quedan encuentros con horario por hoy.</div>`;
   }
   $("#now-board").innerHTML=nb;
   renderReplan();
