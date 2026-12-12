@@ -1196,7 +1196,7 @@ function scheduleRun(k,opts,wx){
   const landPen=r=>(curLand&&r.l!==curLand?5:0)+(leftLands.has(r.l)&&!HUBS.has(r.l)?25:0);
   let si=0,noMore=false,loopDone=false,rested=false,midDone=false;const defer={...DP.notBefore};
   const aft=s=>s.after?[].concat(s.after):[];
-  const stops=F?DP.stops.filter(s=>!(aft(s).length&&aft(s).every(c=>F.done.includes(c))&&!(s.meal==="lunch"&&F.t<14*60)&&!(s.meal==="dinner"&&F.t>=17*60&&F.t<20*60))&&!s.first&&!(s.fixed!=null&&s.fixed<F.t)&&!(s.at!=null&&!s.after&&s.at<F.t-30)):DP.stops;
+  const stops=F?DP.stops.filter(s=>!(aft(s).length&&aft(s).every(c=>F.done.has(c))&&!(s.meal==="lunch"&&F.t<14*60)&&!(s.meal==="dinner"&&F.t>=17*60&&F.t<20*60))&&!s.first&&!(s.fixed!=null&&s.fixed<F.t)&&!(s.at!=null&&!s.after&&s.at<F.t-30)):DP.stops;
   const stopDone=new Set();
   const stopReady=s=>(s.first?!out.some(o=>o.type==="ride"):s.fixed!=null?t>=s.fixed-(s.early||30):(aft(s).every(c=>used.has(c))&&(s.at==null||t>=s.at)))||(s.latest!=null&&t>=s.latest);
   const mealPending=m=>stops.some(s=>s.meal===m&&!stopDone.has(s.id));
@@ -1863,7 +1863,7 @@ function meetTimes(label,from,to){
   return out.length?" · hoy: "+out.join(" · "):"";
 }
 async function fetchLive(){
-  if(window.__SIM)return; // a simulated day must not show today's real lines
+  if(window.__SIM&&!/[?&]live=1/.test(location.search))return; // a simulated day must not show today's real lines, unless asked with &live=1 (practice with real lines of today, 12 dic 2026)
   const day=S.plan.days[liveDay];
   try{
     const res=await Promise.all(day.parks.map(p=>fetch(`https://api.themeparks.wiki/v1/entity/${PARKS[p].id}/live`).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})));
@@ -1968,6 +1968,13 @@ function doReplan(){
   const pi=pos&&byCode[pos]&&day.parks.indexOf(byCode[pos].p)>0?1:0;
   const live={};for(const [id,lv] of Object.entries(S.live)){const r=byId[id];if(r)live[r.c]={wait:lv.status==="OPERATING"?lv.wait:null,down:!!lv.status&&lv.status!=="OPERATING"}}
   replanOut={t,pos,sc:schedule(k,{from:{t,pos,pi,done,live},...(S.rainNow?{rain:true}:{})}),live};
+  // A day that ends early (DAY19.endEarly: back to the hotel after the Ministry) keeps ending early when re-planned:
+  // drop what the re-plan adds after the last thing of the original plan (12 dic 2026: it was adding Bowser Jr. and
+  // Werewolf after 21:00).
+  if(day.endEarly){const base=schedule(k).items,vi=base.findIndex(i=>i.short==="Vuelta al hotel");
+    if(vi>0){const key=i=>i.type==="ride"?"r"+i.ride.c:"b"+(i.short||i.label),inBase=new Set(base.slice(0,vi).map(key)),its=replanOut.sc.items;
+      let last=-1;its.forEach((i,n)=>{if(inBase.has(key(i)))last=n});
+      if(last>=0){const end=its[last].end;its.splice(last+1);its.push({...base[vi],start:end,end:end+5})}}}
   renderReplan();
 }
 function renderReplan(){
@@ -1981,7 +1988,7 @@ function renderReplan(){
     const downs=Object.entries(replanOut.live).filter(([c,l])=>l.down&&S.plan.days[k].parks.includes(byCode[c]?.p)&&pickOf(byCode[c])!=="no").map(([c])=>byCode[c]);
     if(S.rainNow) h+=`<p class="src"><b>Con tormenta:</b> solo atracciones cubiertas. Cuando paren los rayos, sacá la marca y rearmá.</p>`;
     if(downs.length) h+=`<p class="src"><b>Cerradas ahora:</b> ${downs.map(r=>esc(r.n)).join(" · ")}. Se vuelven a probar en una hora.</p>`;
-    h+=its.map(it=>it.type==="ride"?`<div class="brow"><span class="tm">${hm(it.start+it.walk)}</span><span class="cd">${lb(it.ride.p)}</span><span class="nm">${esc(it.ride.n)}<small>${it.ride.c} · ${it.walk}′ caminando${it.rs?" · Rider Switch":""}${it.sr?" · Single rider":""}</small></span><span class="pl">${it.wait}′ ${replanOut.live[it.ride.c]?.wait!=null&&it.start+it.walk-replanOut.t<45?"en vivo":"est."}</span></div>`:`<div class="brow"><span class="tm">${hm(it.start)}</span><span class="cd"></span><span class="nm">${esc(it.label)}</span></div>`).join("")||`<div class="empty">No queda nada que entre hasta el cierre.</div>`;
+    h+=its.map(it=>it.type==="ride"?`<div class="brow"><span class="tm">${hm(it.start+it.walk)}</span><span class="cd">${lb(it.ride.p)}</span><span class="nm">${esc(it.ride.n)}<small>${it.ride.c} · ${it.walk}′ caminando${it.rs?" · Rider Switch":""}${it.sr?" · Single rider":""}</small></span><span class="pl">${it.wait}′ ${replanOut.live[it.ride.c]?.wait!=null&&it.start+it.walk-replanOut.t<45?"en vivo":"est."}</span></div>`:`<div class="brow brk"><span class="tm">${hm(it.start)}</span><span class="cd"></span><span class="nm">${brkText(it)}</span></div>`).join("")||`<div class="empty">No queda nada que entre hasta el cierre.</div>`;
   }
   el.innerHTML=h;
 }
