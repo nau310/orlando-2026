@@ -254,6 +254,7 @@ input.num{width:84px;border:1.5px solid var(--ink);background:var(--sheet);paddi
 .brow .nm small .roof{white-space:nowrap}.brow .nm small .roof svg{width:12px;height:12px;vertical-align:-2px}
 .brow.done{opacity:.6}
 .brow.done .nm small .hecha{color:var(--ok);font-weight:650}
+.brow.brk.done .nm .det,.brow.brk.done .nm .det-l{display:none}
 .brow.done .iconbtn{background:var(--ok);border-color:var(--ok);color:#fff}
 .brow .pl{text-align:right;color:var(--ink-3);font-size:12.5px}
 .empty{padding:28px 16px;color:var(--ink-2);text-align:center}
@@ -671,6 +672,10 @@ function eligChip(r){const e=elig(r,S.plan.kidCm);return `<span class="elig ${e}
 function hInfo(r){return r.h?`${r.h} in · ${Math.round(inToCm(r.h))} cm`:"Sin mínimo"}
 // Plan stops (meals, shows, rests): a short bold title and the detail in regular weight, because long text all
 // in bold was hard to read (12 dic 2026).
+// Stops (meals, shows, rests) can be marked done too (12 dic 2026), so "Ahora / Sigue" moves on and "Rearmar" skips them.
+function stopKey(k,it){return k+"_S_"+(it.stop||it.short||it.label.slice(0,40))}
+function stopMeal(it,party){const t=(it.short||"")+" "+it.label;
+  if(/almuerzo/i.test(t))return "lunch";if(/merienda/i.test(t))return "snack";if(/\bcena\b/i.test(t))return party?"snack":"dinner";return null}
 function brkText(it){
   const lab=it.type==="arrive"?"Llegada a la puerta":it.label;
   if(it.type!=="arrive"&&it.short&&lab.length>it.short.length+20) return `<span class="rn">${esc(it.short)}</span>${detHtml(lab)}`;
@@ -1159,7 +1164,7 @@ function scheduleRun(k,opts,wx){
   if(day.party&&day.partyMid)used.add("MK-S3"); // its 22:35 run is in PARTY_MID
   // Re-plan from now (Lines-style): start at the given time and place, skip what is done, use live waits.
   const F=opts.from;
-  if(F){out.length=0;t=F.t;pos=F.pos||null;pi=F.pi||0;lunch=lunch||t>=14*60;snack=true;dinner=t>=20*60;ctx.first=false;for(const c of F.done)used.add(c)}
+  if(F){out.length=0;t=F.t;pos=F.pos||null;pi=F.pi||0;lunch=lunch||t>=14*60;snack=true;dinner=t>=20*60;ctx.first=false;for(const c of F.done)used.add(c);if(F.doneStops)for(const st of DP.stops)if(F.doneStops.has(st.id))for(const c of st.uses||[])used.add(c);if(F.meals){if(F.meals.has("lunch"))lunch=true;if(F.meals.has("snack"))snack=true;if(F.meals.has("dinner"))dinner=true}}
   // day.trainIn (a Studios day): enter through Islands, walk to Hogsmeade and ride the Hogwarts Express to King's Cross,
   // so both families ride it once on a shared day (agreed 21 oct 2026); around midday its line is short.
   if(day.trainIn&&!F&&parks.length===1&&parks[0]==="USF"){
@@ -1197,7 +1202,7 @@ function scheduleRun(k,opts,wx){
   const landPen=r=>(curLand&&r.l!==curLand?5:0)+(leftLands.has(r.l)&&!HUBS.has(r.l)?25:0);
   let si=0,noMore=false,loopDone=false,rested=false,midDone=false;const defer={...DP.notBefore};
   const aft=s=>s.after?[].concat(s.after):[];
-  const stops=F?DP.stops.filter(s=>!(aft(s).length&&aft(s).every(c=>F.done.has(c))&&!(s.meal==="lunch"&&F.t<14*60)&&!(s.meal==="dinner"&&F.t>=17*60&&F.t<20*60))&&!s.first&&!(s.fixed!=null&&s.fixed<F.t)&&!(s.at!=null&&!s.after&&s.at<F.t-30)):DP.stops;
+  const stops=F?DP.stops.filter(s=>!(F.doneStops&&F.doneStops.has(s.id))).filter(s=>!(aft(s).length&&aft(s).every(c=>F.done.has(c))&&!(s.meal==="lunch"&&F.t<14*60)&&!(s.meal==="dinner"&&F.t>=17*60&&F.t<20*60))&&!s.first&&!(s.fixed!=null&&s.fixed<F.t)&&!(s.at!=null&&!s.after&&s.at<F.t-30)):DP.stops;
   const stopDone=new Set();
   const stopReady=s=>(s.first?!out.some(o=>o.type==="ride"):s.fixed!=null?t>=s.fixed-(s.early||30):(aft(s).every(c=>used.has(c))&&(s.at==null||t>=s.at)))||(s.latest!=null&&t>=s.latest);
   const mealPending=m=>stops.some(s=>s.meal===m&&!stopDone.has(s.id));
@@ -1922,7 +1927,8 @@ function renderLive(){
   for(const it of list){
     if(it.type!=="ride"){const past=isToday&&it.end<=now;
       const mt=isToday?meetTimes(it.label,it.start,it.end):"";
-      pb+=`<div class="brow brk${past?" past":""}"><span class="tm">${hm(it.start)}</span><span class="cd"></span><span class="nm">${brkText(it)}${mt?`<small><b>${esc(mt)}</b></small>`:""}</span><span class="pl"></span><span></span><span></span></div>`;continue}
+      const skey=stopKey(k,it),sdn=!!S.done[skey]?.v,canMark=it.type!=="arrive";
+      pb+=`<div class="brow brk${past?" past":""}${sdn?" done":""}"><span class="tm">${hm(it.start)}</span><span class="cd"></span><span class="nm">${brkText(it)}${sdn?`<small><span class="hecha">✓ hecha</span></small>`:""}${mt&&!sdn?`<small><b>${esc(mt)}</b></small>`:""}</span><span class="pl"></span><span></span>${canMark?`<button class="iconbtn" data-done="${esc(skey)}" aria-pressed="${sdn}" aria-label="${sdn?"Desmarcar":"Marcar hecha"} ${esc(it.short||"parada")}" title="${sdn?"Desmarcar: vuelve a quedar pendiente":"Marcar como hecha: el plan sigue desde la próxima (se guarda en este celular)"}">${g("check")}</button>`:"<span></span>"}</div>`;continue}
     const r=it.ride;const lv=S.live[r.id]; const key=k+"_"+r.c;const dn=!!S.done[key]?.v;
     const down=lv&&lv.status&&lv.status!=="OPERATING";
     const chg=lv&&S.ack[r.id]===false;
@@ -1932,7 +1938,7 @@ function renderLive(){
   // Ahora / Sigue, only on the day itself
   const nc=$("#now-card");
   if(isToday){
-    const pend=list.filter(it=>it.type!=="arrive"&&it.end>now&&!(it.type==="ride"&&S.done[k+"_"+it.ride.c]?.v));
+    const pend=list.filter(it=>it.type!=="arrive"&&!(it.type==="ride"?S.done[k+"_"+it.ride.c]?.v:S.done[stopKey(k,it)]?.v)&&it.end>now);
     const lab=it=>it.type==="ride"?esc(it.ride.n):esc(it.short||it.label);
     const tm=it=>hm(it.type==="ride"?it.start+it.walk:it.start);
     nc.innerHTML=pend.length?`<div class="nowcard"><div><span class="k">AHORA</span><div class="t">${tm(pend[0])}</div><div class="n">${lab(pend[0])}</div>${pend[0].type==="ride"?`<span class="src">${pend[0].wait}′ de fila en el plan</span>`:""}</div><div><span class="k">SIGUE</span>${pend[1]?`<div class="t">${tm(pend[1])}</div><div class="n">${lab(pend[1])}</div>`:`<div class="n">Fin del día</div>`}</div></div>`:"";
@@ -1977,13 +1983,18 @@ let replanFrom=null,replanOut=null;
 function doReplan(){
   const k=liveDay,day=S.plan.days[k];
   const t=replanFrom??Math.ceil(flNow()/5)*5;
-  const doneKeys=Object.entries(S.done).filter(([key,o])=>o.v&&key.startsWith(k+"_"));
+  const allDone=Object.entries(S.done).filter(([key,o])=>o.v&&key.startsWith(k+"_"));
+  const doneKeys=allDone.filter(([key])=>!key.startsWith(k+"_S_"));
   const done=new Set(doneKeys.map(([key])=>key.slice(k.length+1)));
+  // Stops marked done: their ids are skipped and their meals count as eaten.
+  const base0=schedule(k).items.filter(i=>i.type!=="ride");
+  const doneStops=new Set(),meals=new Set();
+  for(const it of base0)if(S.done[stopKey(k,it)]?.v){if(it.stop)doneStops.add(it.stop);const m=stopMeal(it,!!day.party);if(m)meals.add(m)}
   const last=doneKeys.sort((a,b)=>(b[1].at||0)-(a[1].at||0))[0];
   const pos=last?last[0].slice(k.length+1):null;
   const pi=pos&&byCode[pos]&&day.parks.indexOf(byCode[pos].p)>0?1:0;
   const live={};for(const [id,lv] of Object.entries(S.live)){const r=byId[id];if(r)live[r.c]={wait:lv.status==="OPERATING"?lv.wait:null,down:!!lv.status&&lv.status!=="OPERATING"}}
-  replanOut={t,pos,sc:schedule(k,{from:{t,pos,pi,done,live},...(S.rainNow?{rain:true}:{})}),live};
+  replanOut={t,pos,sc:schedule(k,{from:{t,pos,pi,done,live,doneStops,meals},...(S.rainNow?{rain:true}:{})}),live};
   // A day that ends early (DAY19.endEarly: back to the hotel after the Ministry) keeps ending early when re-planned:
   // drop what the re-plan adds after the last thing of the original plan (12 dic 2026: it was adding Bowser Jr. and
   // Werewolf after 21:00).
