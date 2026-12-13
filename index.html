@@ -761,7 +761,7 @@ const srHow=n=>/single rider/i.test(n)?`<details class="srhow"><summary>Cómo us
 const NOTICE={"MK-06":"Cerrada por refacción desde el 2 nov 2026; reabre el 18 dic según el calendario de Disney, así que el 17 (fiesta) no abre (Disney Tourist Blog, BlogMickey, ParkSidePixie 20 nov 2026)."};
 const KID_ALT={
   "IOA-05":"a primera hora, Flight of the Hippogriff (a esa hora ≈ 5 min de fila, Thrill Data 2026; está a ≈ 15′ a pie, en Hogsmeade). Más tarde: Pteranodon Flyers (hecha para chicos de 36 a 56 in, con un adulto) y el parque de juegos Camp Jurassic, al lado",
-  "IOA-09":"a la noche, la fila del Grinch (The Grinch Meet & Greet): entre las 18 y las 20 h marca ≈ 41–45 min, lo más bajo del día (Thrill Data 2026); si prefieren algo corto, Seuss Landing (The Cat in The Hat, One Fish Two Fish, el carrusel), a 5 minutos",
+  "IOA-09":"Seuss Landing, a 5 minutos, que es donde sigue el plan: el carrusel, One Fish, Two Fish y The Cat in The Hat. Los demás las alcanzan ahí al bajar",
   "IOA-10":"Spider-Man o Seuss Landing (The Cat in The Hat, One Fish Two Fish, el carrusel), a 5 minutos",
   "IOA-01":"Flight of the Hippogriff y el show de varitas de Ollivanders, en Hogsmeade",
   "IOA-02":"Flight of the Hippogriff, cerveza de manteca y el show de varitas de Ollivanders, en Hogsmeade",
@@ -773,6 +773,104 @@ const KID_ALT={
   "MK-01":"mientras los demás hacen TRON, ella y mamá se quedan en Tomorrowland: Buzz Lightyear (a esa hora marca 14–16 min; es de lo que más les gusta a los chicos de su edad), galleta y chocolate caliente gratis en Cosmic Ray's (con el baile de Stitch, Lilo y Angel), galleta de canela en The Lunching Pad y la fiesta de baile Club Tinsel en el escenario de Tomorrowland (Santa Goofy, Chip y Dale, Judy y Nick, Max): en estas fiestas los personajes andan sueltos, sin fila. Todo al lado de TRON. Se juntan a la salida de TRON y hacen PeopleMover todos juntos",
   "MK-04":"Buzz Lightyear o Monsters, Inc. Laugh Floor, en Tomorrowland"
 };
+// Audit of 13 dic 2026 (asked: "si no queremos hacer algo del itinerario en ese momento... seguir con la próxima o alguna
+// otra recomendada, siempre algo de alternativa para la más pequeña... y momentos de todos juntos"; then "si estamos
+// optimizando el recorrido para no saltar de un lado al otro"). Nothing here changes the schedule: it is shown on top of it.
+// KID_OPT: rides the 6-year-old may board but might not want to (intensity and scares from knowledge/attractions_info.json).
+const KID_OPT={
+  "MK-05":"espera con un adulto a la salida (son ≈ 10′) y después cambian los adultos si quieren",
+  "MK-07":"la entrada es oscura y con truenos; puede esperar afuera con un adulto (≈ 15′) o ir yendo al hub a guardar lugar para el show de Frozen",
+  "MK-02":"con un adulto adelanta la fila de Papá Noel en Storybook Circus, al lado, que es la parada siguiente",
+  "USF-01":"Voldemort, el fuego y la caída del principio pueden asustar; con un adulto empieza Diagon Alley (el dragón, las vidrieras con la varita, Ollivanders) y se juntan a la salida",
+  "USF-04":"el bicho gigante del final puede impresionar; Kang & Kodos' Twirl 'n' Hurl, en Springfield, al lado (mirar en la app si está abierta)",
+  "USF-05":"se mueve brusco y marea; Kang & Kodos' Twirl 'n' Hurl, al lado, o el Kwik-E-Mart",
+  "USF-07":"hay butacas fijas, sin movimiento: se piden al entrar y va con todos",
+  "EPU-03":"con un adulto, más minijuegos con la pulsera, la foto con Mario y Luigi o la tienda 1-UP Factory",
+  "EPU-01":"es oscura y el «ascensor» se mueve fuerte; con un adulto se queda en el París mágico (hechizos con la varita y tiendas) y se juntan a la salida",
+  "EPU-10":"Viking Training Camp, al lado: juegos para trepar",
+  "EPU-09":"gira y marea; espera con un adulto en Darkmoor o van al carrusel de Celestial Park",
+  "IOA-08":"los villanos «saltan» encima y hay una caída simulada; espera con un adulto a la salida (≈ 15′)",
+  "IOA-07":"a los 6 años es de las que más asustan (oscura, bichos, ruido fuerte); espera con un adulto a la salida o van yendo a Hogsmeade a pedir la cena"
+};
+// CALM_ALT: something quieter nearby for whoever doesn't feel like the ride right now.
+const CALM_ALT={
+  "MK-02":"Under the Sea o Winnie the Pooh, al lado: tranquilas, bajo techo y con fila corta en la fiesta",
+  "USF-05":"Kang & Kodos' Twirl 'n' Hurl y el Kwik-E-Mart, ahí mismo; o adelantan el almuerzo",
+  "USF-07":"Villain-Con Minion Blast, al lado (sin altura mínima, se juega parados sobre una cinta), o van a buscar lugar para el desfile",
+  "USF-03":"la Holiday Tribute Store, al lado (entrada libre)",
+  "EPU-03":"si la sacan quedan ≈ 2 h libres: almuerzo sin apuro y más tiempo en Super Nintendo World",
+  "EPU-06":"Constellation Carousel y un rato sentados frente a las fuentes de Celestial Park",
+  "EPU-08":"paseo por Darkmoor: los monstruos andan sueltos, foto sin fila",
+  "EPU-01":"el París mágico: hechizos con la varita, tiendas y Butterbeer",
+  "EPU-11":"Viking Training Camp, al lado",
+  "IOA-01":"Hogsmeade con la varita y el show de Ollivanders; Flight of the Hippogriff si la fila es corta",
+  "IOA-02":"recorrer el castillo sin subir no se puede: Hogsmeade (Honeydukes, Butterbeer) y Flight of the Hippogriff",
+  "IOA-05":"Camp Jurassic y el Discovery Center, al lado",
+  "IOA-09":"Seuss Landing, a 5 minutos: es donde sigue el plan",
+  "IOA-07":"directo a Hogsmeade a cenar: más tiempo para el castillo navideño",
+  "IOA-08":"siguen hacia Hogsmeade por Jurassic Park, sin apuro"
+};
+// Per-day notes for the summary (my reading of the plan's own numbers, 13 dic 2026): where to ease off, why the route is what it is, and the moments for the whole group.
+const DAY_AUDIT={
+  "17":{pace:"Vuelven al hotel ≈ 0:30; por eso el 18 arranca tarde (10:15). Si hace falta aflojar: Seven Dwarfs pasa a después del desfile o sale.",
+        route:"Una sola vuelta, de oeste a este, y terminan en Main Street. Sin idas y vueltas.",
+        group:"la cena antes de TRON, PeopleMover, Papá Noel, el show del castillo con los fuegos y el desfile"},
+  "18":{pace:"Día corto (cierra 19:00) y con tres paradas largas. Si hace falta aflojar: Minions es lo primero que sale.",
+        route:"Una vuelta a la laguna. El único regreso es al final, a Londres, para tomar el Hogwarts Express.",
+        group:"Diagon Alley con tiempo, el almuerzo en Springfield, Bourne, el desfile de Macy's y el Hogwarts Express"},
+  "19":{pace:"Es el día más exigente: ≈ 13 h sin pasar por el hotel y casi la mitad en filas (Mine-Cart ≈ 2 h y el Ministerio ≈ 1 h 30). Si hace falta aflojar: Mine-Cart es lo primero que sale (libera ≈ 2 h); después, Stardust o Monsters, o se separan un rato: quienes quieran suben y el resto descansa en Celestial Park. El show del dragón y Le Cirque son sentados: cuentan como descanso.",
+        route:"En Epic todos los mundos salen de Celestial Park: pasar de uno a otro lleva 10–13′ en cualquier orden. El único que se pisa dos veces es Berk (Wing Gliders al final, con la fila más baja); se evita si la adelantan después del show del dragón.",
+        group:"las llaves de Nintendo (los minijuegos de grupo), el almuerzo, el show del dragón, Le Cirque, el Ministerio y Wing Gliders"},
+  "20":{pace:"Día largo (≈ 13 h, sin pasar por el hotel), pero con el descanso grande armado: de 11:45 a 14:00 no hay filas y de 14:40 a 16:45 están en Seuss Landing. Si hace falta aflojar: Kong y Spider-Man son «si da» y CineSational es opcional. Es el día en que el grupo más se separa: a la mañana, tres fuertes seguidas.",
+        route:"Dos medias vueltas al parque. Marvel se pisa dos veces: Hulk a las ≈ 14:15, con su fila más baja, y Spider-Man a la tardecita, de camino a Hogsmeade. Si al bajar de Hulk Spider-Man marca 35′ o menos, conviene hacerla ahí (a esa hora lo normal es ≈ 45′).",
+        group:"Hogsmeade con la varita, el almuerzo y Camp Jurassic, la merienda y Grinchmas, la cena en Hogsmeade, el castillo navideño y el Hogwarts Express"},
+  "21":{pace:"La mañana son cinco seguidas, con filas cortas; después, 3 h de hotel. La noche termina ≈ 22:40 y el 22 se levantan 6:30: quedan ≈ 7 h de sueño. Para dormir más: irse después de Nintendo de noche (≈ 20:30), o ver Celestial Goodnight y el 22 entrar a las 9:00, sin la entrada anticipada.",
+        route:"Un mundo por vez. Super Nintendo World se pisa dos veces: Mario Kart a primera hora, con la fila más baja, y la noche.",
+        group:"Darkmoor, la cena y Nintendo de noche, el Ministerio y Celestial Goodnight"},
+  "22":{pace:"Mañana corta y sin filas largas.",
+        route:"En línea recta: Jurassic Park, Hogsmeade, el tren, Diagon Alley y Springfield.",
+        group:"la despedida de Hogsmeade, el Hogwarts Express, Diagon Alley y el almuerzo en Springfield"}
+};
+const ZONE_ES={"Ministry of Magic":"Ministerio de Magia","Main Street, U.S.A.":"Main Street"};
+const zoneName=l=>{const z=String(l||"").replace(/\s*\(.*\)/,"").replace(/^.*– /,"");return ZONE_ES[z]||z};
+const itemName=o=>o.type==="ride"?o.ride.n:(o.short||o.label.split(/[.:(,]/)[0]);
+const OUT_RX=/^(Vuelta|Salida al auto|Descanso en el hotel)/;
+// Pace, route by zone and together/apart, from the day's own schedule.
+function daySummary(k,sc){
+  const its=sc.items.filter(o=>o.type!=="morning"),arr=its.find(o=>o.type==="arrive");if(!arr)return "";
+  const out=its.find(o=>o.type==="break"&&/^(Vuelta|Salida al auto)/.test(o.short||""));
+  const end=out?out.start:Math.max(...its.map(o=>o.end));
+  const rides=its.filter(o=>o.type==="ride"&&!o.transfer);if(!rides.length)return "";
+  const q=rides.reduce((a,o)=>a+o.wait,0),w=its.filter(o=>o.type==="ride").reduce((a,o)=>a+o.walk,0),mx=rides.filter(o=>!o.ride.show).reduce((a,o)=>o.wait>a.wait?o:a);
+  const hotel=its.find(o=>o.short==="Descanso en el hotel"),span=end-arr.start-(hotel?hotel.end-hotel.start:0);
+  const dur=m=>{m=Math.round(m/5)*5;return Math.floor(m/60)+" h"+(m%60?" "+String(m%60).padStart(2,"0"):"")};
+  // Longest run of rides in a row with no stop of 20 min or more in between.
+  let best=[],run=[];for(const o of its){if(o.type==="ride"&&!o.transfer)run.push(o);else if(o.type==="break"&&o.end-o.start>=20){if(run.length>best.length)best=run;run=[]}}if(run.length>best.length)best=run;
+  const stops=its.filter(o=>o.type==="break"&&o.end-o.start>=20&&!OUT_RX.test(o.short||"")).map(o=>`${esc(itemName(o))} (${o.end-o.start}′)`);
+  const zs=[];for(const o of its){const st=o.type==="break"?stopDef(k,o):null;const z=o.type==="ride"?zoneName(o.ride.l):st?.pos?zoneName(byCode[st.pos]?.l):null;if(z&&zs.at(-1)!==z)zs.push(z)}
+  const apart=rides.filter(o=>o.rs||o.sr||(NO_SWITCH.has(o.ride.c)&&elig(o.ride,S.plan.kidCm)!=="yes"));
+  const A=DAY_AUDIT[k]||{};
+  return `<details class="why"><summary>Ritmo, recorrido y momentos de grupo</summary><ul class="det-l" style="margin:8px 0 0">
+    <li><b>Ritmo:</b> en el parque de ${hm(arr.start)} a ${hm(end)} (${dur(span)}${hotel?", sin contar el descanso en el hotel":""}) · ${rides.length} atracciones y shows · ${dur(q)} de fila en total (la más larga, ${esc(mx.ride.n)}: ${mx.wait}′) · ≈ ${w}′ de caminata entre paradas.${best.length>1?` El tramo más largo sin una parada: de ${hm(best[0].start)} a ${hm(best.at(-1).end)} (${best.length} seguidas).`:""}</li>
+    ${stops.length?`<li><b>Paradas sin fila:</b> ${stops.join(", ")}.</li>`:""}
+    ${A.pace?`<li><b>Cómo viene el día:</b> ${esc(A.pace)}</li>`:""}
+    <li><b>Recorrido por zonas:</b> ${zs.map(esc).join(" → ")}.${A.route?" "+esc(A.route):""}</li>
+    <li><b>Todos juntos:</b> ${rides.length-apart.length} de ${rides.length} atracciones y shows, y todas las paradas${A.group?`. Los momentos de grupo del día: ${esc(A.group)}`:""}.</li>
+    <li><b>Se separan:</b> ${apart.length?`en ${apart.map(o=>`${esc(o.ride.n)} (${hm(o.start+o.walk)})`).join(", ")}. La de 6 se queda con un adulto y tiene algo para hacer cerca (lo dice cada parada); se reencuentran a la salida.`:"en ninguna: la de 6 puede subir a todo lo del día."}</li>
+    <li><b>Si en el momento no quieren hacer algo:</b> cada atracción tiene «Si ahora no quieren hacerla», con lo que sigue, algo más tranquilo cerca y si hay otra oportunidad. Un hueco libre no hace falta llenarlo.</li>
+  </ul></details>`;
+}
+// What to do if they don't feel like a ride right now: next stop, something quieter nearby, the girl's option, another chance.
+function skipHtml(k,it,sc,key){
+  const r=it.ride;if(it.transfer)return "";
+  const L=[],i=sc.items.indexOf(it),nx=i<0?null:sc.items.slice(i+1).find(o=>!OUT_RX.test(o.short||"")||o.short==="Descanso en el hotel");
+  if(nx)L.push(`<b>Siguen con:</b> ${esc(itemName(nx))} (${hm(nx.start)}).`);
+  if(CALM_ALT[r.c])L.push(`<b>Algo más tranquilo cerca:</b> ${esc(CALM_ALT[r.c])}.`);
+  if(elig(r,S.plan.kidCm)==="yes"&&KID_OPT[r.c])L.push(`<b>La de 6 puede subir.</b> Si no quiere: ${esc(KID_OPT[r.c])}.`);
+  const od=activeDays().filter(d=>d.k>k&&schedule(d.k).items.some(o=>o.type==="ride"&&o.ride.c===r.c)).map(d=>d.label.toLowerCase());
+  L.push(od.length?`<b>Otra oportunidad:</b> también está en el plan del ${od.join(" y del ")}.`:`<b>Otra oportunidad:</b> no vuelve a estar en el plan${pickOf(r)==="must"&&!it.soft&&!r.show?"; es de las imperdibles: mejor correrla que sacarla":""}. Para ubicar más tarde lo que saltearon: «Rearmar lo que queda del día», en Hoy.`);
+  return `<details class="srhow"><summary>Si ahora no quieren ${r.show?"verlo":"hacerla"}</summary><ul>${L.map(x=>`<li>${x}</li>`).join("")}</ul>${key?`<button class="btn sm quiet" style="margin-top:6px" data-skip="${key}">Saltear esta parada: el plan sigue desde la próxima</button>`:""}</details>`;
+}
 // Season-only shows and theming (Nov 14 2026 – Jan 3 2027 at Universal; MK after the last party or at the party).
 const XMAS_SHOWS=[
   {p:"EPU",n:"Super Nintendo World navideño: Mario, Luigi y Peach con ropa de Navidad (primera vez en 2026)",when:"Todo el día"},
@@ -1517,11 +1615,11 @@ function setTodo(id,v){
   else LS.set("todo",S.todo);
   renderTodo();
 }
-function setDone(key,v){
-  S.done[key]={v,at:Date.now()};
+function setDone(key,v,skip){
+  S.done[key]={v,at:Date.now(),...(skip?{skip:true}:{})};
   // In a simulation the marks are kept apart (in memory only), so practising never marks the real day (12 dic 2026).
   if(window.__SIM){}
-  else if(db) db.doc("done/"+key).set({v,at:Date.now()}).catch(()=>{});
+  else if(db) db.doc("done/"+key).set(S.done[key]).catch(()=>{});
   else LS.set("done",S.done);
   renderLive();
 }
@@ -1688,7 +1786,7 @@ function renderStops(){
       continue}
     const r=it.ride;const idx=rides.indexOf(it);
     html+=`<tr class="${S.sel===k+r.c?"hi":""}" data-stoprow="${k}|${r.c}"><td class="tm">${hm(it.start)}</td>
-      <td><span class="nm">${esc(r.n)}</span> <span class="glyphs">${glyphs(r)}${it.fast?g("bolt","Con Express"):""}</span><span class="sub">${esc(r.l)}${it.rs?" · Rider Switch":""}${it.sr?" · Single rider":""}${it.soft?" · si da":""}${it.transfer?" · cambio de parque":""}</span>${dayNote(k,r.c)?`<span class="sub" style="color:var(--ink-2)"><b>En el parque:</b> ${esc(dayNote(k,r.c))}${srHow(dayNote(k,r.c))}</span>`:""}<span class="sub">Caminan ${it.walk}′ y llegan ${hm(it.start+it.walk)} · ${r.show?"empieza":"suben"} ${hm(it.rideStart)} · ${r.show?"termina":"salen"} ${hm(it.end)}${it.rs?` (las dos tandas del Rider Switch, ${r.d}′ cada una)`:""}</span>${NOTICE[r.c]?`<span class="sub"><b>Ojo:</b> ${esc(NOTICE[r.c])}</span>`:""}${r.show?`<span class="sub"><b>Show</b> de ${r.d} min · ${r.show.times?`llegar ${r.show.lead} min antes · funciones ${r.show.times.map(hm).join(", ")}`:"sin horario fijo"}${r.show.why?" · "+esc(r.show.why):""}</span>`:""}${buy[k+"|"+r.c]?`<span class="sub"><b>🛍 Al pasar:</b> ${esc(buy[k+"|"+r.c])}.</span>`:""}${short[k+"|"+r.c]?`<span class="sub"><b>🎢 Si la fila está corta:</b> ${esc(short[k+"|"+r.c])}.</span>`:""}${adv.has(it)?`<span class="sub" style="color:var(--ink)"><b>⏩ Para adelantar:</b> ${esc(adv.get(it))}</span>`:""}${it.sr?`<span class="sub"><b>Single rider</b>: los de 12, 13 y los adultos van por la fila single rider (≈ ${it.wait}′; suben separados). La de 6 ${elig(r,S.plan.kidCm)==="edge"?"está al límite de altura (si en la entrada llega, sube por la fila común con un adulto) y no puede ir por single rider":"no puede subir"}: se queda con un adulto, que va rotando${KID_ALT[r.c]?" — "+esc(KID_ALT[r.c]):""}. Se juntan a la salida a las ${hm(it.end)}.</span>`:""}${!it.sr&&!it.transfer&&KID_ALT[r.c]&&elig(r,S.plan.kidCm)!=="yes"?`<span class="sub"><b>${elig(r,S.plan.kidCm)==="no"?"Mientras tanto, la de 6":"Si en la entrada no llega, la de 6"}</b> con un adulto: ${esc(KID_ALT[r.c])}.</span>`:""}${it.transfer?"":ficha(r.c)}</td>
+      <td><span class="nm">${esc(r.n)}</span> <span class="glyphs">${glyphs(r)}${it.fast?g("bolt","Con Express"):""}</span><span class="sub">${esc(r.l)}${it.rs?" · Rider Switch":""}${it.sr?" · Single rider":""}${it.soft?" · si da":""}${it.transfer?" · cambio de parque":""}</span>${dayNote(k,r.c)?`<span class="sub" style="color:var(--ink-2)"><b>En el parque:</b> ${esc(dayNote(k,r.c))}${srHow(dayNote(k,r.c))}</span>`:""}<span class="sub">Caminan ${it.walk}′ y llegan ${hm(it.start+it.walk)} · ${r.show?"empieza":"suben"} ${hm(it.rideStart)} · ${r.show?"termina":"salen"} ${hm(it.end)}${it.rs?` (las dos tandas del Rider Switch, ${r.d}′ cada una)`:""}</span>${NOTICE[r.c]?`<span class="sub"><b>Ojo:</b> ${esc(NOTICE[r.c])}</span>`:""}${r.show?`<span class="sub"><b>Show</b> de ${r.d} min · ${r.show.times?`llegar ${r.show.lead} min antes · funciones ${r.show.times.map(hm).join(", ")}`:"sin horario fijo"}${r.show.why?" · "+esc(r.show.why):""}</span>`:""}${buy[k+"|"+r.c]?`<span class="sub"><b>🛍 Al pasar:</b> ${esc(buy[k+"|"+r.c])}.</span>`:""}${short[k+"|"+r.c]?`<span class="sub"><b>🎢 Si la fila está corta:</b> ${esc(short[k+"|"+r.c])}.</span>`:""}${adv.has(it)?`<span class="sub" style="color:var(--ink)"><b>⏩ Para adelantar:</b> ${esc(adv.get(it))}</span>`:""}${it.sr?`<span class="sub"><b>Single rider</b>: los de 12, 13 y los adultos van por la fila single rider (≈ ${it.wait}′; suben separados). La de 6 ${elig(r,S.plan.kidCm)==="edge"?"está al límite de altura (si en la entrada llega, sube por la fila común con un adulto) y no puede ir por single rider":"no puede subir"}: se queda con un adulto, que va rotando${KID_ALT[r.c]?" — "+esc(KID_ALT[r.c]):""}. Se juntan a la salida a las ${hm(it.end)}.</span>`:""}${!it.sr&&!it.transfer&&KID_ALT[r.c]&&elig(r,S.plan.kidCm)!=="yes"?`<span class="sub"><b>${elig(r,S.plan.kidCm)==="no"?"Mientras tanto, la de 6":"Si en la entrada no llega, la de 6"}</b> con un adulto: ${esc(KID_ALT[r.c])}.</span>`:""}${skipHtml(k,it,sc)}${it.transfer?"":ficha(r.c)}</td>
       <td class="hide-sm">${it.transfer?"":eligChip(r)}</td>
       <td class="num hide-sm">${it.walk}′</td><td class="num"><b>${it.wait}′</b></td><td class="num hide-sm">${it.end-it.rideStart}′</td><td class="num hide-sm">${hm(it.end)}</td>
       <td class="edit-only" style="white-space:nowrap">${it.transfer?"":`<button class="iconbtn" data-mv="${k}|${r.c}|-1" ${idx===0?"disabled":""} aria-label="Subir ${esc(r.n)}">${g("up")}</button> <button class="iconbtn" data-mv="${k}|${r.c}|1" ${idx===rides.length-1?"disabled":""} aria-label="Bajar ${esc(r.n)}">${g("down")}</button> <button class="iconbtn" data-skip="${r.c}" aria-label="Quitar ${esc(r.n)} del plan">${g("x")}</button>`}</td></tr>`;
@@ -1947,6 +2045,7 @@ function renderDayHead(k,sc){
    <p style="margin:0 0 4px">${wxChip(k)}</p>
    ${whoOf(k)?`<p class="src" style="margin:0">${esc(whoOf(k))}.</p>`:""}
    <details class="why"><summary>Por qué este día es así</summary><p class="lede" style="margin:8px 0 0">${esc(WHY[k]||"")}</p></details>
+   ${daySummary(k,sc)}
    <details class="planb${w&&w.lvl!=="ok"?" alert":""}"${w&&w.storm?" open":""}>${planBHtml(k)}</details>`;
 }
 // Edit mode: the plan is locked unless someone taps «Editar el plan». Changes stay on this phone; a link carries them.
@@ -2044,6 +2143,7 @@ function renderLive(){
   // One list for the whole day: rides, meals, shows, rest and train (Fable's proposal, 2 dic 2026).
   const list=sc.items.filter(i=>!(i.type==="ride"&&i.transfer&&false));
   let pb=`<div class="bh"><b>Plan del ${esc(d.label.toLowerCase())}</b><span class="src">${whoOf(k)?esc(whoOf(k))+" · ":""}${isToday?"fila plan → ahora":"fila plan → hoy"} · ✓ = marcar hecha</span></div>${list.some(it=>it.type==="ride"&&!it.transfer&&S.live[it.ride.id]?.status&&S.live[it.ride.id].status!=="OPERATING")?`<p class="src" style="margin:8px 14px 4px"><b>Tachada</b> = según el parque, en este momento está detenida (falla técnica, clima, etc.) o cerrada. Es un dato en vivo: cuando vuelve a funcionar, se destacha sola.${isToday?"":" Ahora es el estado de hoy, como referencia; el día del parque muestra el de ese día."}</p>`:""}`;
+  const kidNow=(r,it)=>{const e=elig(r,S.plan.kidCm);if(it.transfer||e==="yes"||!KID_ALT[r.c])return "";const t=esc(KID_ALT[r.c]),h=e==="no"||it.rs||it.sr||NO_SWITCH.has(r.c)?"La de 6, mientras tanto, con un adulto":"Si en la entrada no llega, la de 6 con un adulto";return t.length>240?`<details class="srhow"><summary>${h}</summary><p style="margin:4px 0 0">${t}.</p></details>`:`<span class="rnote"><b>${h}:</b> ${t}.</span>`};
   const adv=advStatic(k);const advHtml=(it,dn)=>adv.has(it)&&!dn?`<span class="rnote adv">⏩ Para adelantar: ${esc(adv.get(it))}</span>`:"";
   if(adv.size)pb+=`<p class="src" style="margin:8px 14px 4px"><b>⏩ Para adelantar</b> marca dónde pasan cerca de algo que el plan deja para más tarde. ${ADV_RULE}</p>`;
   for(const it of list){
@@ -2054,7 +2154,7 @@ function renderLive(){
     const r=it.ride;const lv=S.live[r.id]; const key=k+"_"+r.c;const dn=!!S.done[key]?.v;
     const down=lv&&lv.status&&lv.status!=="OPERATING";
     const chg=lv&&S.ack[r.id]===false;
-    pb+=`<div class="brow${down?" down":""}${dn?" done":""}" data-flip="${r.id}"><span class="tm">${hm(it.start+it.walk)}</span><span class="cd">${lb(r.p)}</span><span class="nm"${down?` title="Tachada: según el parque, ahora está ${lv.status==="DOWN"?"detenida":"cerrada"}. Se destacha sola cuando vuelve a funcionar."`:""}><span class="rn">${esc(r.n)}</span><small>${esc(r.l)}${r.t.includes("indoor")?` · <span class="roof">${g("roof")} bajo techo</span>`:""}${r.t.includes("water")?" · te mojás":""}${it.transfer?" · cambio de parque":""}${it.rs?" · Rider Switch":""}${it.sr?" · Single rider":""}${it.soft?" · si da":""}${down?" · <b>"+(lv.status==="DOWN"?"detenida ahora":"cerrada ahora")+(isToday?"":" (hoy)")+"</b>":""}${dn?` · <span class="hecha">✓ hecha</span>`:""}</small>${dayNote(k,r.c)&&!dn?`<span class="rnote">${esc(dayNote(k,r.c))}${srHow(dayNote(k,r.c))}</span>`:""}${advHtml(it,dn||(isToday&&it.end<=now))}</span><span class="pl">${it.wait}′ plan</span><span class="flap${chg?" chg":""}${lv?.flip?" flip":""}" data-ack="${r.id}" role="button" tabindex="0" aria-label="Espera ahora">${lv&&lv.wait!=null?lv.wait+"′":"–"}</span>${it.transfer?"<span></span>":`<button class="iconbtn" data-done="${key}" aria-pressed="${dn}" aria-label="${dn?"Desmarcar":"Marcar hecha"} ${esc(r.n)}" title="${dn?"Desmarcar: vuelve a quedar pendiente":"Marcar como hecha: el plan sigue desde la próxima (se guarda en este celular)"}">${g("check")}</button>`}</div>`;
+    pb+=`<div class="brow${down?" down":""}${dn?" done":""}" data-flip="${r.id}"><span class="tm">${hm(it.start+it.walk)}</span><span class="cd">${lb(r.p)}</span><span class="nm"${down?` title="Tachada: según el parque, ahora está ${lv.status==="DOWN"?"detenida":"cerrada"}. Se destacha sola cuando vuelve a funcionar."`:""}><span class="rn">${esc(r.n)}</span><small>${esc(r.l)}${r.t.includes("indoor")?` · <span class="roof">${g("roof")} bajo techo</span>`:""}${r.t.includes("water")?" · te mojás":""}${it.transfer?" · cambio de parque":""}${it.rs?" · Rider Switch":""}${it.sr?" · Single rider":""}${it.soft?" · si da":""}${down?" · <b>"+(lv.status==="DOWN"?"detenida ahora":"cerrada ahora")+(isToday?"":" (hoy)")+"</b>":""}${dn?` · <span class="hecha">${S.done[key]?.skip?"↷ salteada (✓ para volver a ponerla)":"✓ hecha"}</span>`:""}</small>${dayNote(k,r.c)&&!dn?`<span class="rnote">${esc(dayNote(k,r.c))}${srHow(dayNote(k,r.c))}</span>`:""}${advHtml(it,dn||(isToday&&it.end<=now))}${dn?"":kidNow(r,it)+skipHtml(k,it,sc,key)}</span><span class="pl">${it.wait}′ plan</span><span class="flap${chg?" chg":""}${lv?.flip?" flip":""}" data-ack="${r.id}" role="button" tabindex="0" aria-label="Espera ahora">${lv&&lv.wait!=null?lv.wait+"′":"–"}</span>${it.transfer?"<span></span>":`<button class="iconbtn" data-done="${key}" aria-pressed="${dn}" aria-label="${dn?"Desmarcar":"Marcar hecha"} ${esc(r.n)}" title="${dn?"Desmarcar: vuelve a quedar pendiente":"Marcar como hecha: el plan sigue desde la próxima (se guarda en este celular)"}">${g("check")}</button>`}</div>`;
   }
   if(!rides.length) pb+=`<div class="empty">No hay atracciones en el plan de este día.</div>`;
   // Ahora / Sigue, only on the day itself
@@ -2179,6 +2279,7 @@ document.addEventListener("click",e=>{
   if(ds.liveday){liveDay=ds.liveday;renderLiveCtl();renderLive();liveCount=0;return}
   if(t.id==="live-refresh"){liveCount=0;return}
   if(t.id==="replan-go"){const v=$("#replan-time")?.value;if(v){const [hh,mm]=v.split(":").map(Number);const nowR=Math.ceil(flNow()/5)*5;replanFrom=hh*60+mm===nowR?null:hh*60+mm}doReplan();return}
+  if(ds.skip){setDone(ds.skip,true,true);return}
   if(ds.done){setDone(ds.done,!S.done[ds.done]?.v);return}
   if(ds.ack){S.ack[ds.ack]=true;t.classList.remove("chg");return}
 });
