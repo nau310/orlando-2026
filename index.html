@@ -326,6 +326,11 @@ details.planb.alert{border-color:var(--no);border-width:2.5px}
 .srhow{margin-top:4px}.srhow summary{cursor:pointer;font-weight:600;color:var(--ink)}.srhow ul{margin:4px 0 0;padding-left:18px}.srhow li{margin:2px 0}
 .brow .nm .rnote{display:block;white-space:normal;font-weight:400;font-size:13.5px;line-height:1.45;color:var(--ink-2);margin-top:4px;max-width:78ch;border-left:3px solid var(--signal);padding-left:8px}
 .brow:has(.rnote){align-items:start}
+.brow .nm .rnote.adv{border-left-color:var(--ink);color:var(--ink);background:var(--paper-2,transparent);font-weight:600}
+.advcard{border:2px solid var(--ink);border-left-width:8px;background:var(--sheet);padding:10px 14px;margin-bottom:14px}
+.advcard .k{font-size:11px;font-weight:800;letter-spacing:.08em}
+.advcard p{margin:4px 0;font-size:15px;line-height:1.4}
+.advcard.none{border-width:1px;border-left-width:4px}
 .brow.past:not(.done){opacity:.75}
 .masnav{margin-bottom:6px;flex-wrap:wrap}
 #v-mas{padding-top:16px}
@@ -726,7 +731,7 @@ const DAY_NOTE={
         "USF-07":"Entran solo si la hora + la fila + 20′ da antes de las 17:05 (a las 16:10, hasta 35′; a las 16:30, hasta 15′). Si no, hueco libre antes del desfile.",
         "USF-02":"En la fila a las 18:15 como tarde. No hace falta irse antes del final del desfile: la fila baja después de las 18:00."},
   "19":{"EPU-S1":"Al salir, si tienen hambre (sugerencia, no es una parada): cono de macarrones con queso de Hooligan's para compartir ($17; con pavo, la versión navideña, $19,99) y Yaknog ($8). Ahí mismo, Viking Training Camp para la de 6 y, si la fila es corta, foto con Toothless.",
-        "EPU-10":"Imperdible. Dos momentos para adelantarla: a las 9:00, si Mario Kart abre con demora (a esa hora marca 5–8′; Berk tiene entrada anticipada), o después del show del dragón, si marca 30′ o menos. Si no, al salir del Ministerio: en la fila a las 21:45 como tarde. Si a las 18:45 el Ministerio marca más de 110′ o está detenido, primero Wing Gliders (≈ 45′) y después el Ministerio, que baja hacia el cierre. La de 6 sube (pide 40\", 102 cm).",
+        "EPU-10":"Imperdible. Dos momentos para adelantarla: a las 9:00, si Mario Kart abre con demora (a esa hora marca 5–8′; Berk tiene entrada anticipada), o después del show del dragón, si marca 30′ o menos (en ese caso Le Cirque pasa a la función de las 18:20). Si no, al salir del Ministerio: en la fila a las 21:45 como tarde. Si a las 18:45 el Ministerio marca más de 110′ o está detenido, primero Wing Gliders (≈ 45′) y después el Ministerio, que baja hacia el cierre. La de 6 sube (pide 40\", 102 cm).",
         "EPU-03":"Decidir a las ≈ 11:00 según la fila que marca la app. 90′ o menos: fila común, todos juntos (la de 6 sube). Más de 90′: single rider para los que quieran (van separados, ≈ la mitad de fila; la de 6 no puede): ella y un adulto, foto con Mario y Luigi o la tienda de Nintendo. Más de 150′ o detenida: la sacan y quedan ≈ 2 h libres. A las 9:00 es peor: muchos días abre tarde."},
   "20":{"IOA-05":"Antes de entrar (7:55): si no está andando, primero Forbidden Journey y vuelven.",
         "IOA-02":"Hasta 20′: fila común, todos juntos: así recorren el castillo (la de 6 espera en la sala de Rider Switch). Más de 20′: single rider para los que pueden.",
@@ -1089,6 +1094,63 @@ const DAY_PLAN={
   ]}
 };
 
+// Advancing a ride (13 dic 2026, asked: "más notable en qué momentos se pueden adelantar... si tengo que caminar medio
+// parque, no sé si es tan conveniente, pongamos un criterio"). One rule for every day and park: the detour on foot is
+// ADV.detour min or less, the posted line is short enough (advMax: up to ADV.over min above the plan when the plan's
+// line is 30 min or less, since doing it early only secures it; a quarter shorter when it is longer, because a long
+// line now pushes everything else back), and no timed show is lost (a show with a later time may slip to it: it says so).
+// advStatic marks, in the plan, every place where they pass within ADV.near min of a ride planned ADV.gap+ min later;
+// advNow checks the rule against the live waits on the day itself.
+const ADV={detour:10,near:5,over:10,gap:60};
+const ADV_RULE=`Criterio: conviene adelantar cuando el desvío a pie es de ${ADV.detour}′ o menos, la fila no es peor que la del plan (hasta ${ADV.over}′ más si era corta; un cuarto menos si era de más de 30′) y no se pierde una función con horario.`;
+const stopDef=(k,it)=>it.stop?(DAY_PLAN[k]?.stops||[]).find(x=>x.id===it.stop):null;
+function itemPos(k,it,prev){
+  if(it.type==="ride")return it.ride.c;
+  if(/Descanso en el hotel|Vuelta|Salida/.test(it.short||""))return null;
+  const s=stopDef(k,it);if(s){const p=s.pos||(Array.isArray(s.after)?s.after[0]:s.after);if(p&&byCode[p])return p}
+  return prev}
+function itemDeadline(k,it){
+  if(it.type==="ride")return it.ride.show?it.rideStart-(it.ride.show.lead||15):null;
+  if(it.show)return it.dl??it.start;
+  const s=stopDef(k,it);return s&&s.fixed!=null?s.fixed-(s.early||0):null}
+const advMax=it=>it.wait<=30?Math.max(20,Math.ceil((it.wait+ADV.over)/5)*5):Math.floor(it.wait*.75/5)*5;
+function advStatic(k){
+  const its=schedule(k).items,m={},P=[];let pos=null;
+  for(const it of its){pos=itemPos(k,it,pos);P.push(pos)}
+  its.forEach((x,xi)=>{
+    if(x.type!=="ride"||x.transfer||x.ride.show)return;
+    let lastPos=null,wasNear=false;   // one mark per visit to the area, not one per stop in it
+    for(let ai=0;ai<xi;ai++){const a=its[ai],pa=P[ai];
+      if(a.type==="arrive"||a.type==="morning"||a.transfer||!pa||pa===x.ride.c||byCode[pa]?.p!==x.ride.p){lastPos=pa;wasNear=false;continue}
+      if(x.start-a.end<ADV.gap||pa===lastPos){lastPos=pa;continue}
+      lastPos=pa;const wk=walk(pa,x.ride);if(wk>ADV.near){wasNear=false;continue}
+      if(wasNear)continue;wasNear=true;
+      (m[ai]=m[ai]||[]).push(`${x.ride.n} está a ${wk}′ caminando: si marca ${advMax(x)}′ o menos, háganla acá (en el plan va a las ${hm(x.start+x.walk)})`)}
+  });
+  const out=new Map();for(const i in m)out.set(its[i],m[i].join(". ")+".");return out}
+function advNow(k,list,now){
+  const isDone=it=>it.type==="ride"?S.done[k+"_"+it.ride.c]?.v:S.done[stopKey(k,it)]?.v;
+  const P=[];let pos=null;for(const it of list){pos=itemPos(k,it,pos);P.push(pos)}
+  const pend=list.map((it,i)=>i).filter(i=>{const it=list[i];return it.type!=="arrive"&&it.type!=="morning"&&!isDone(it)&&it.end>now});
+  if(pend.length<2)return [];
+  // Where they are: the last thing marked done; if nothing is marked, the stop before the first pending one.
+  let here=pend[0]>0?P[pend[0]-1]:null,at=0;
+  list.forEach((it,i)=>{const d=it.type==="ride"?S.done[k+"_"+it.ride.c]:S.done[stopKey(k,it)];if(d?.v&&(d.at||0)>at&&P[i]){at=d.at;here=P[i]}});
+  const nx=list[pend[0]],nxPos=P[pend[0]],out=[];
+  for(const i of pend.slice(1)){const it=list[i];if(it.type!=="ride"||it.transfer||it.ride.show)continue;
+    const r=it.ride,lv=S.live[r.id];if(!lv||lv.status!=="OPERATING"||lv.wait==null)continue;
+    if(here&&byCode[here]&&byCode[here].p!==r.p)continue;
+    const same=nxPos&&nxPos!==r.c&&byCode[nxPos]?.p===r.p;
+    const to=here===r.c?0:walk(here,r),detour=Math.max(0,to+(same?walk(r.c,byCode[nxPos])-walk(here,byCode[nxPos]):0));
+    if(detour>ADV.detour||lv.wait>advMax(it))continue;
+    // The next timed show: what is planned before it must still fit after adding this ride.
+    const fi=pend.find(j=>j!==i&&itemDeadline(k,list[j])!=null),F=fi!=null?list[fi]:null;
+    let slip=null;
+    if(F){const slack=itemDeadline(k,F)-F.start+Math.max(0,nx.start-now),cost=detour+lv.wait+r.d+(it.rs?r.d+6:0)-(i<fi?it.end-it.start:0);
+      if(cost>slack){const ts=F.type==="ride"&&F.ride.show?.times;slip=ts?ts.find(x=>x>=F.rideStart+cost-slack):null;if(slip==null)continue}}
+    out.push({it,r,wait:lv.wait,to,detour,save:it.wait-lv.wait,F,slip})}
+  return out.sort((a,b)=>b.save-a.save)}
+
 const SCHED_CACHE=new Map();
 function schedule(k,opts={}){
   if(opts.from) return scheduleBest(k,opts);
@@ -1327,7 +1389,7 @@ function scheduleRun(k,opts,wx){
       // A show on a stage in front of the spot while they wait (the castle show before the fireworks) is seen from there.
       const also=sh.g?pool.filter(r=>r.show&&r.show.times&&r.g&&!used.has(r.c)&&hav(r.g,sh.g)<200).map(r=>[r,r.show.times.find(x=>x>=t+shWalk&&x+r.d<=sh.start)]).filter(([,x])=>x!=null):[];
       for(const [r] of also) used.add(r.c);
-      out.push({type:"break",show:true,start:t,end:sh.start+sh.d,label:`${sh.label}, ${hm(sh.start)}. ${shWalk?`Caminan ${shWalk}′ hasta ${sh.spot||"el lugar"} y se ubican`:"Ubicarse"} ${sh.lead} min antes (estimado)${also.map(([r,x])=>`. Mientras esperan, a las ${hm(x)} ven desde ahí ${r.n}`).join("")}`,short:sh.short,also:also.map(([r])=>r.c)});
+      out.push({type:"break",show:true,dl:sh.start-sh.lead,start:t,end:sh.start+sh.d,label:`${sh.label}, ${hm(sh.start)}. ${shWalk?`Caminan ${shWalk}′ hasta ${sh.spot||"el lugar"} y se ubican`:"Ubicarse"} ${sh.lead} min antes (estimado)${also.map(([r,x])=>`. Mientras esperan, a las ${hm(x)} ven desde ahí ${r.n}`).join("")}`,short:sh.short,also:also.map(([r])=>r.c)});
       // Next stop starts from the viewing spot, not from the last ride.
       if(sh.g){const sc="SPOT-"+sh.short;byCode[sc]=byCode[sc]||{c:sc,p:sh.p,g:sh.g,l:sh.spot||""};pos=sc}
       t=sh.start+sh.d;si++;
@@ -1599,14 +1661,14 @@ function renderStops(){
   $("#stops-title").innerHTML=`Paradas del ${d.label.toLowerCase()} ${S.plan.order[k]?`<button class="btn sm quiet" data-resetorder="${k}">Volver al orden probado</button> ${ev}`:'<span class="src">orden probado con días reales de 2026</span>'}`;
   const rides=sc.items.filter(i=>i.type==="ride"&&!i.transfer);
   let html=`<thead><tr><th>Sale</th><th>Atracción</th><th class="hide-sm">Peque (6)</th><th class="num hide-sm">Caminata</th><th class="num">Fila</th><th class="num hide-sm">Dura</th><th class="num hide-sm">Termina</th><th class="edit-only">Orden</th></tr></thead><tbody>`;
-  const rest=restPlan(k,sc);const buy=buyAt();const short=shortAt();
+  const rest=restPlan(k,sc);const buy=buyAt();const short=shortAt();const adv=advStatic(k);
   for(const it of sc.items){
-    if(it.type!=="ride"){html+=`<tr class="brk"><td class="tm">${hm(it.start)}</td><td colspan="2">${esc(it.label)}${SHOW_INFO[it.short]?ficha(SHOW_INFO[it.short]):""}</td><td class="hide-sm"></td><td></td><td class="hide-sm"></td><td class="num hide-sm">${hm(it.end)}</td><td class="edit-only"></td></tr>`;
+    if(it.type!=="ride"){html+=`<tr class="brk"><td class="tm">${hm(it.start)}</td><td colspan="2">${esc(it.label)}${SHOW_INFO[it.short]?ficha(SHOW_INFO[it.short]):""}${adv.has(it)?`<span class="sub" style="color:var(--ink)"><b>⏩ Para adelantar:</b> ${esc(adv.get(it))}</span>`:""}</td><td class="hide-sm"></td><td></td><td class="hide-sm"></td><td class="num hide-sm">${hm(it.end)}</td><td class="edit-only"></td></tr>`;
       if(rest&&it===rest.after)html+=`<tr class="rest"><td class="tm">${hm(rest.start)}</td><td colspan="2"><span class="nm">Descanso opcional</span><span class="sub">${esc(rest.text)}</span></td><td class="hide-sm"></td><td></td><td class="hide-sm"></td><td class="num hide-sm">${hm(rest.back)}</td><td class="edit-only"></td></tr>`;
       continue}
     const r=it.ride;const idx=rides.indexOf(it);
     html+=`<tr class="${S.sel===k+r.c?"hi":""}" data-stoprow="${k}|${r.c}"><td class="tm">${hm(it.start)}</td>
-      <td><span class="nm">${esc(r.n)}</span> <span class="glyphs">${glyphs(r)}${it.fast?g("bolt","Con Express"):""}</span><span class="sub">${esc(r.l)}${it.rs?" · Rider Switch":""}${it.sr?" · Single rider":""}${it.soft?" · si da":""}${it.transfer?" · cambio de parque":""}</span>${dayNote(k,r.c)?`<span class="sub" style="color:var(--ink-2)"><b>En el parque:</b> ${esc(dayNote(k,r.c))}${srHow(dayNote(k,r.c))}</span>`:""}<span class="sub">Caminan ${it.walk}′ y llegan ${hm(it.start+it.walk)} · ${r.show?"empieza":"suben"} ${hm(it.rideStart)} · ${r.show?"termina":"salen"} ${hm(it.end)}${it.rs?` (las dos tandas del Rider Switch, ${r.d}′ cada una)`:""}</span>${NOTICE[r.c]?`<span class="sub"><b>Ojo:</b> ${esc(NOTICE[r.c])}</span>`:""}${r.show?`<span class="sub"><b>Show</b> de ${r.d} min · ${r.show.times?`llegar ${r.show.lead} min antes · funciones ${r.show.times.map(hm).join(", ")}`:"sin horario fijo"}${r.show.why?" · "+esc(r.show.why):""}</span>`:""}${buy[k+"|"+r.c]?`<span class="sub"><b>🛍 Al pasar:</b> ${esc(buy[k+"|"+r.c])}.</span>`:""}${short[k+"|"+r.c]?`<span class="sub"><b>🎢 Si la fila está corta:</b> ${esc(short[k+"|"+r.c])}.</span>`:""}${it.sr?`<span class="sub"><b>Single rider</b>: los de 12, 13 y los adultos van por la fila single rider (≈ ${it.wait}′; suben separados). La de 6 ${elig(r,S.plan.kidCm)==="edge"?"está al límite de altura (si en la entrada llega, sube por la fila común con un adulto) y no puede ir por single rider":"no puede subir"}: se queda con un adulto, que va rotando${KID_ALT[r.c]?" — "+esc(KID_ALT[r.c]):""}. Se juntan a la salida a las ${hm(it.end)}.</span>`:""}${!it.sr&&!it.transfer&&KID_ALT[r.c]&&elig(r,S.plan.kidCm)!=="yes"?`<span class="sub"><b>${elig(r,S.plan.kidCm)==="no"?"Mientras tanto, la de 6":"Si en la entrada no llega, la de 6"}</b> con un adulto: ${esc(KID_ALT[r.c])}.</span>`:""}${it.transfer?"":ficha(r.c)}</td>
+      <td><span class="nm">${esc(r.n)}</span> <span class="glyphs">${glyphs(r)}${it.fast?g("bolt","Con Express"):""}</span><span class="sub">${esc(r.l)}${it.rs?" · Rider Switch":""}${it.sr?" · Single rider":""}${it.soft?" · si da":""}${it.transfer?" · cambio de parque":""}</span>${dayNote(k,r.c)?`<span class="sub" style="color:var(--ink-2)"><b>En el parque:</b> ${esc(dayNote(k,r.c))}${srHow(dayNote(k,r.c))}</span>`:""}<span class="sub">Caminan ${it.walk}′ y llegan ${hm(it.start+it.walk)} · ${r.show?"empieza":"suben"} ${hm(it.rideStart)} · ${r.show?"termina":"salen"} ${hm(it.end)}${it.rs?` (las dos tandas del Rider Switch, ${r.d}′ cada una)`:""}</span>${NOTICE[r.c]?`<span class="sub"><b>Ojo:</b> ${esc(NOTICE[r.c])}</span>`:""}${r.show?`<span class="sub"><b>Show</b> de ${r.d} min · ${r.show.times?`llegar ${r.show.lead} min antes · funciones ${r.show.times.map(hm).join(", ")}`:"sin horario fijo"}${r.show.why?" · "+esc(r.show.why):""}</span>`:""}${buy[k+"|"+r.c]?`<span class="sub"><b>🛍 Al pasar:</b> ${esc(buy[k+"|"+r.c])}.</span>`:""}${short[k+"|"+r.c]?`<span class="sub"><b>🎢 Si la fila está corta:</b> ${esc(short[k+"|"+r.c])}.</span>`:""}${adv.has(it)?`<span class="sub" style="color:var(--ink)"><b>⏩ Para adelantar:</b> ${esc(adv.get(it))}</span>`:""}${it.sr?`<span class="sub"><b>Single rider</b>: los de 12, 13 y los adultos van por la fila single rider (≈ ${it.wait}′; suben separados). La de 6 ${elig(r,S.plan.kidCm)==="edge"?"está al límite de altura (si en la entrada llega, sube por la fila común con un adulto) y no puede ir por single rider":"no puede subir"}: se queda con un adulto, que va rotando${KID_ALT[r.c]?" — "+esc(KID_ALT[r.c]):""}. Se juntan a la salida a las ${hm(it.end)}.</span>`:""}${!it.sr&&!it.transfer&&KID_ALT[r.c]&&elig(r,S.plan.kidCm)!=="yes"?`<span class="sub"><b>${elig(r,S.plan.kidCm)==="no"?"Mientras tanto, la de 6":"Si en la entrada no llega, la de 6"}</b> con un adulto: ${esc(KID_ALT[r.c])}.</span>`:""}${it.transfer?"":ficha(r.c)}</td>
       <td class="hide-sm">${it.transfer?"":eligChip(r)}</td>
       <td class="num hide-sm">${it.walk}′</td><td class="num"><b>${it.wait}′</b></td><td class="num hide-sm">${it.end-it.rideStart}′</td><td class="num hide-sm">${hm(it.end)}</td>
       <td class="edit-only" style="white-space:nowrap">${it.transfer?"":`<button class="iconbtn" data-mv="${k}|${r.c}|-1" ${idx===0?"disabled":""} aria-label="Subir ${esc(r.n)}">${g("up")}</button> <button class="iconbtn" data-mv="${k}|${r.c}|1" ${idx===rides.length-1?"disabled":""} aria-label="Bajar ${esc(r.n)}">${g("down")}</button> <button class="iconbtn" data-skip="${r.c}" aria-label="Quitar ${esc(r.n)} del plan">${g("x")}</button>`}</td></tr>`;
@@ -1962,15 +2024,17 @@ function renderLive(){
   // One list for the whole day: rides, meals, shows, rest and train (Fable's proposal, 2 dic 2026).
   const list=sc.items.filter(i=>!(i.type==="ride"&&i.transfer&&false));
   let pb=`<div class="bh"><b>Plan del ${esc(d.label.toLowerCase())}</b><span class="src">${whoOf(k)?esc(whoOf(k))+" · ":""}${isToday?"fila plan → ahora":"fila plan → hoy"} · ✓ = marcar hecha</span></div>${list.some(it=>it.type==="ride"&&!it.transfer&&S.live[it.ride.id]?.status&&S.live[it.ride.id].status!=="OPERATING")?`<p class="src" style="margin:8px 14px 4px"><b>Tachada</b> = según el parque, en este momento está detenida (falla técnica, clima, etc.) o cerrada. Es un dato en vivo: cuando vuelve a funcionar, se destacha sola.${isToday?"":" Ahora es el estado de hoy, como referencia; el día del parque muestra el de ese día."}</p>`:""}`;
+  const adv=advStatic(k);const advHtml=(it,dn)=>adv.has(it)&&!dn?`<span class="rnote adv">⏩ Para adelantar: ${esc(adv.get(it))}</span>`:"";
+  if(adv.size)pb+=`<p class="src" style="margin:8px 14px 4px"><b>⏩ Para adelantar</b> marca dónde pasan cerca de algo que el plan deja para más tarde. ${ADV_RULE}</p>`;
   for(const it of list){
     if(it.type!=="ride"){const past=isToday&&it.end<=now;
       const mt=isToday?meetTimes(it.label,it.start,it.end):"";
       const skey=stopKey(k,it),sdn=!!S.done[skey]?.v,canMark=it.type!=="arrive";
-      pb+=`<div class="brow brk${past?" past":""}${sdn?" done":""}"><span class="tm">${hm(it.start)}</span><span class="cd"></span><span class="nm">${brkText(it)}${sdn?`<small><span class="hecha">✓ hecha</span></small>`:""}${mt&&!sdn?`<small><b>${esc(mt)}</b></small>`:""}</span><span class="pl"></span><span></span>${canMark?`<button class="iconbtn" data-done="${esc(skey)}" aria-pressed="${sdn}" aria-label="${sdn?"Desmarcar":"Marcar hecha"} ${esc(it.short||"parada")}" title="${sdn?"Desmarcar: vuelve a quedar pendiente":"Marcar como hecha: el plan sigue desde la próxima (se guarda en este celular)"}">${g("check")}</button>`:"<span></span>"}</div>`;continue}
+      pb+=`<div class="brow brk${past?" past":""}${sdn?" done":""}"><span class="tm">${hm(it.start)}</span><span class="cd"></span><span class="nm">${brkText(it)}${sdn?`<small><span class="hecha">✓ hecha</span></small>`:""}${mt&&!sdn?`<small><b>${esc(mt)}</b></small>`:""}${advHtml(it,sdn||past)}</span><span class="pl"></span><span></span>${canMark?`<button class="iconbtn" data-done="${esc(skey)}" aria-pressed="${sdn}" aria-label="${sdn?"Desmarcar":"Marcar hecha"} ${esc(it.short||"parada")}" title="${sdn?"Desmarcar: vuelve a quedar pendiente":"Marcar como hecha: el plan sigue desde la próxima (se guarda en este celular)"}">${g("check")}</button>`:"<span></span>"}</div>`;continue}
     const r=it.ride;const lv=S.live[r.id]; const key=k+"_"+r.c;const dn=!!S.done[key]?.v;
     const down=lv&&lv.status&&lv.status!=="OPERATING";
     const chg=lv&&S.ack[r.id]===false;
-    pb+=`<div class="brow${down?" down":""}${dn?" done":""}" data-flip="${r.id}"><span class="tm">${hm(it.start+it.walk)}</span><span class="cd">${lb(r.p)}</span><span class="nm"${down?` title="Tachada: según el parque, ahora está ${lv.status==="DOWN"?"detenida":"cerrada"}. Se destacha sola cuando vuelve a funcionar."`:""}><span class="rn">${esc(r.n)}</span><small>${esc(r.l)}${r.t.includes("indoor")?` · <span class="roof">${g("roof")} bajo techo</span>`:""}${r.t.includes("water")?" · te mojás":""}${it.transfer?" · cambio de parque":""}${it.rs?" · Rider Switch":""}${it.sr?" · Single rider":""}${it.soft?" · si da":""}${down?" · <b>"+(lv.status==="DOWN"?"detenida ahora":"cerrada ahora")+(isToday?"":" (hoy)")+"</b>":""}${dn?` · <span class="hecha">✓ hecha</span>`:""}</small>${dayNote(k,r.c)&&!dn?`<span class="rnote">${esc(dayNote(k,r.c))}${srHow(dayNote(k,r.c))}</span>`:""}</span><span class="pl">${it.wait}′ plan</span><span class="flap${chg?" chg":""}${lv?.flip?" flip":""}" data-ack="${r.id}" role="button" tabindex="0" aria-label="Espera ahora">${lv&&lv.wait!=null?lv.wait+"′":"–"}</span>${it.transfer?"<span></span>":`<button class="iconbtn" data-done="${key}" aria-pressed="${dn}" aria-label="${dn?"Desmarcar":"Marcar hecha"} ${esc(r.n)}" title="${dn?"Desmarcar: vuelve a quedar pendiente":"Marcar como hecha: el plan sigue desde la próxima (se guarda en este celular)"}">${g("check")}</button>`}</div>`;
+    pb+=`<div class="brow${down?" down":""}${dn?" done":""}" data-flip="${r.id}"><span class="tm">${hm(it.start+it.walk)}</span><span class="cd">${lb(r.p)}</span><span class="nm"${down?` title="Tachada: según el parque, ahora está ${lv.status==="DOWN"?"detenida":"cerrada"}. Se destacha sola cuando vuelve a funcionar."`:""}><span class="rn">${esc(r.n)}</span><small>${esc(r.l)}${r.t.includes("indoor")?` · <span class="roof">${g("roof")} bajo techo</span>`:""}${r.t.includes("water")?" · te mojás":""}${it.transfer?" · cambio de parque":""}${it.rs?" · Rider Switch":""}${it.sr?" · Single rider":""}${it.soft?" · si da":""}${down?" · <b>"+(lv.status==="DOWN"?"detenida ahora":"cerrada ahora")+(isToday?"":" (hoy)")+"</b>":""}${dn?` · <span class="hecha">✓ hecha</span>`:""}</small>${dayNote(k,r.c)&&!dn?`<span class="rnote">${esc(dayNote(k,r.c))}${srHow(dayNote(k,r.c))}</span>`:""}${advHtml(it,dn||(isToday&&it.end<=now))}</span><span class="pl">${it.wait}′ plan</span><span class="flap${chg?" chg":""}${lv?.flip?" flip":""}" data-ack="${r.id}" role="button" tabindex="0" aria-label="Espera ahora">${lv&&lv.wait!=null?lv.wait+"′":"–"}</span>${it.transfer?"<span></span>":`<button class="iconbtn" data-done="${key}" aria-pressed="${dn}" aria-label="${dn?"Desmarcar":"Marcar hecha"} ${esc(r.n)}" title="${dn?"Desmarcar: vuelve a quedar pendiente":"Marcar como hecha: el plan sigue desde la próxima (se guarda en este celular)"}">${g("check")}</button>`}</div>`;
   }
   if(!rides.length) pb+=`<div class="empty">No hay atracciones en el plan de este día.</div>`;
   // Ahora / Sigue, only on the day itself
@@ -1980,6 +2044,8 @@ function renderLive(){
     const lab=it=>it.type==="ride"?esc(it.ride.n):esc(it.short||it.label);
     const tm=it=>hm(it.type==="ride"?it.start+it.walk:it.start);
     nc.innerHTML=pend.length?`<div class="nowcard"><div><span class="k">AHORA</span><div class="t">${tm(pend[0])}</div><div class="n">${lab(pend[0])}</div>${pend[0].type==="ride"?`<span class="src">${pend[0].wait}′ de fila en el plan</span>`:""}</div><div><span class="k">SIGUE</span>${pend[1]?`<div class="t">${tm(pend[1])}</div><div class="n">${lab(pend[1])}</div>`:`<div class="n">Fin del día</div>`}</div></div>`:"";
+    if(S.liveOk&&pend.length){const av=advNow(k,list,now);
+      nc.innerHTML+=av.length?`<div class="advcard"><span class="k">⏩ PARA ADELANTAR AHORA</span>${av.slice(0,3).map(a=>`<p><b>${esc(a.r.n)}</b>: marca ${a.wait}′ (en el plan, ${a.it.wait}′ a las ${hm(a.it.start+a.it.walk)}) · a ${a.to}′ caminando${a.detour!==a.to?`, ${a.detour}′ de desvío`:""}${a.F?(a.slip!=null?` · ojo: ${esc(a.F.ride.n)} pasa a la función de las ${hm(a.slip)}`:` · llegan igual a ${esc(a.F.type==="ride"?a.F.ride.n:a.F.short||"la función")}`):""}</p>`).join("")}<span class="src">${ADV_RULE} Al terminar, márquenla como hecha y sigan con el plan.</span></div>`:`<div class="advcard none"><span class="src"><b>⏩ Nada para adelantar ahora.</b> ${ADV_RULE}</span></div>`}
   }else nc.innerHTML="";
   const pbEl=$("#hoy-planb");const w=wxDay(k);
   pbEl.className="planb"+(w&&w.lvl!=="ok"?" alert":"");pbEl.open=!!(w&&w.storm)||!!S.rainNow;pbEl.innerHTML=planBHtml(k);
