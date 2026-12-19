@@ -494,6 +494,7 @@ body.editing .pickview{display:none}
   <section class="view" id="v-hoy" role="tabpanel" aria-labelledby="tab-hoy">
     <div id="hoy-top"></div>
     <div id="live-notice"></div>
+    <div id="live-alerts" aria-live="polite"></div>
     <div class="filters" id="live-ctl"></div>
     <div id="now-card"></div>
     <div class="board" id="plan-board"></div>
@@ -2157,9 +2158,49 @@ async function fetchLive(){
       S.live[e.id]={wait:w,status:e.status,prev:prev?.wait,flip:prev&&prev.wait!==w};
     }
   }catch(e){S.liveOk=false}
-  renderLive();
+  renderLive();checkAlerts();
   if(S.view==="atracciones") renderCatalog();
 }
+// Short-line alerts (asked in the park, 19 dic 2026). They work while the page is open: a static page cannot wake a locked
+// phone. Only rides of today's plan not marked ✓. Limits are posted minutes; rides not listed use half of the plan's line.
+const ALERT_MAX={"EPU-01":60,"EPU-03":60,"EPU-09":20,"EPU-08":15,"IOA-01":75,"IOA-05":30,"IOA-02":20,"IOA-09":25,"IOA-08":25,"IOA-07":20,"USF-01":35};
+let alertOn=LS.get("alertOn",false),alertCtx=null;const alertSeen={};
+const nyToday=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+function alertList(){
+  const k=liveDay;if(!k||nyToday()!=="2026-12-"+k)return [];
+  return schedule(k).items.filter(it=>it.type==="ride"&&!it.transfer&&!it.ride.show&&!S.done[k+"_"+it.ride.c]?.v).map(it=>{
+    const lv=S.live[it.ride.id],max=ALERT_MAX[it.ride.c]??Math.max(10,Math.round(it.wait/2/5)*5);
+    return {r:it.ride,max,w:lv&&lv.status==="OPERATING"?lv.wait:null}});
+}
+function alertBeep(){try{
+  if(!alertCtx)return;alertCtx.resume();
+  [0,.25,.5].forEach(t=>{const o=alertCtx.createOscillator(),g=alertCtx.createGain(),t0=alertCtx.currentTime+t;o.frequency.value=880;g.gain.setValueAtTime(.3,t0);g.gain.exponentialRampToValueAtTime(.001,t0+.2);o.connect(g);g.connect(alertCtx.destination);o.start(t0);o.stop(t0+.2)});
+}catch(e){}}
+function checkAlerts(){
+  const L=alertList(),hit=L.filter(x=>x.w!=null&&x.w<=x.max),news=[];
+  for(const x of L){const c=x.r.c;
+    if(x.w==null||x.w>x.max){delete alertSeen[c];continue}
+    if(alertSeen[c]==null||x.w<=alertSeen[c]-15){alertSeen[c]=x.w;news.push(x)}}
+  if(alertOn&&news.length){
+    alertBeep();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
+    try{if("Notification" in window&&Notification.permission==="granted")new Notification("Fila corta",{body:news.map(x=>`${x.r.n}: ${x.w} min`).join(" · ")})}catch(e){}
+  }
+  const el=$("#live-alerts");if(!el)return;
+  if(!L.length){el.innerHTML="";return}
+  el.innerHTML=`<div class="notice" style="${hit.length?"border:2.5px solid var(--ok);":""}">${hit.length?`<b>🔔 Fila corta ahora:</b> ${hit.map(x=>`<b>${esc(x.r.n)}, ${x.w}′</b>`).join(" · ")}<br>`:""}
+    <button class="btn sm" data-alerts="1" aria-pressed="${alertOn}">${alertOn?"🔔 Avisos con sonido: sí":"🔕 Activar avisos con sonido"}</button>
+    <details style="margin-top:6px"><summary>Qué avisa</summary><p class="src" style="margin:4px 0 0">Avisa si bajan a: ${L.map(x=>`${esc(x.r.n)} ${x.max}′`).join(", ")}. Solo las de hoy que no marcaron con ✓. Funciona con esta página abierta y la pantalla prendida.</p></details></div>`;
+}
+document.addEventListener("click",e=>{
+  if(!e.target.closest?.("[data-alerts]"))return;
+  alertOn=!alertOn;LS.set("alertOn",alertOn);
+  if(alertOn){try{alertCtx=alertCtx||new (window.AudioContext||window.webkitAudioContext)();alertBeep()}catch(x){}
+    try{if("Notification" in window&&Notification.permission==="default")Notification.requestPermission()}catch(x){}}
+  checkAlerts();
+});
+// After a reload the browser only allows sound following a touch.
+document.addEventListener("pointerdown",()=>{if(alertOn&&!alertCtx)try{alertCtx=new (window.AudioContext||window.webkitAudioContext)()}catch(x){}});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.view==="hoy"&&liveDay&&(!liveAt||Date.now()-liveAt>45000))fetchLive()});
 function renderLive(){
   if(!liveDay) return;
   const k=liveDay;const d=DAYS.find(x=>x.k===k);
