@@ -745,7 +745,8 @@ const DAY_NOTE={
   "19":{"EPU-08":"La de 6 puede subir: pide lo mismo que Forbidden Journey (122 cm), que hizo el 18 y le encantó, y usa el mismo tipo de brazo robótico. La miden en la entrada: mismas zapatillas. Hay Drácula, hombre lobo y Frankenstein: si duda, que haga la fila con todos y decida antes de subir.",
         "EPU-S1":"Al salir, si tienen hambre (sugerencia, no es una parada): cono de macarrones con queso de Hooligan's para compartir ($17; con pavo, la versión navideña, $19,99) y Yaknog ($8). Ahí mismo, Viking Training Camp para la de 6 y, si la fila es corta, foto con Toothless.",
         "EPU-10":"Adelantada: a las 10:00 marcaba 5′.",
-        "EPU-09":"Abrió a las 10:00 con 5′: va antes que Monsters, que abrió más tarde y está al lado. Hasta 60′: entran todos (pide 40\", 102 cm). Es montaña rusa y gira: la de 6 prefiere simuladores, así que pasea por Darkmoor con un adulto y cambian con Child Swap. Más de 60′: la saltean; el lunes 21 a las 10:00 suele tener menos fila.",
+        "EPU-S2":"Función de las 17:30 (confirmada el 19): estar 17:05. Otras: 16:00, 16:45, 18:20 y 19:10.",
+        "EPU-09":"Solo si al salir del Ministerio marca 20′ o menos (el 18, cerca del cierre, marcaba 15). Si no, el lunes a las 10:00: el 19 abrió con 5′. La de 6 espera en Darkmoor con un adulto.",
         "EPU-03":"Abrió tarde (9:48, con 75′). Al salir del show del dragón miran la fila: 75′ o menos, entran por la fila común. Más de 75′: single rider para los que quieran (separados; la de 6 no puede) o la saltean y quedan ≈ 2 h libres: repetir Mario Kart o Monsters, o descansar. El lunes a la mañana hay otra oportunidad."},
   "20":{"IOA-05":"Antes de entrar (7:55): si no está andando, primero Forbidden Journey y vuelven.",
         "IOA-02":"Fila común, todos juntos: la de 6 también sube (la hizo el 18 y le encantó; la miden en la entrada, 122 cm). Viene de Hippogriff con un adulto: se juntan en la puerta del castillo. Más de 40′ o detenida: primero Hogsmeade y vuelven a mirar.",
@@ -1274,18 +1275,19 @@ const SCHED_CACHE=new Map();
 // keep being computed from the base plan. [start, code or stop id, walk, wait, end, flags]
 const LIVE_PLAN={
   "19":[[540,"EPU-02",5,15,563],[563,"EPU-04",3,5,578],[578,"EPU-11",10,10,600,"rs"],[600,"EPU-10",2,5,613],
-    [613,"EPU-06",5,10,640,"rs"],[640,"EPU-09",8,20,675,"soft"],[675,"EPU-08",3,15,705],[715,"toad19",0,0,755],[755,"llaves19",0,0,835],
-    [835,"EPU-S1",13,22,892],[892,"EPU-03",13,110,1020,"soft"],[1030,"cena19",0,0,1055],[1055,"paris19",0,0,1125],[1125,"EPU-01",3,95,1235],[1235,"Vuelta al hotel",0,0,1240]]
+    [613,"EPU-06",5,20,660,"rs"],[660,"EPU-08",8,30,705],[715,"toad19",0,0,740,"","Almuerzo","Sándwiches en Celestial Park, sentados"],[740,"EPU-S1",8,22,792],
+    [795,"llaves19",0,0,890],[890,"EPU-03",5,110,990,"soft"],[995,"cena19",0,0,1020],[1020,"EPU-S2",5,25,1080],[1080,"paris19",0,0,1125],
+    [1125,"EPU-01",3,95,1235],[1235,"EPU-09",10,15,1265,"soft"],[1265,"Vuelta al hotel",0,0,1270]]
 };
 function schedule(k,opts={}){
   const b=scheduleBase(k,opts),P=LIVE_PLAN[k];
   if(!P||Object.keys(opts).length||S.plan.order[k]) return b;
   const key=k+"|live";if(SCHED_CACHE.has(key)) return SCHED_CACHE.get(key);
   const items=b.items.filter(o=>o.type==="morning"||o.type==="arrive");
-  for(const [start,id,walk,wait,end,f=""] of P){
-    const old=b.items.find(o=>o.ride?o.ride.c===id:(o.stop===id||o.short===id)),ride=RIDES.find(x=>x.c===id)||old?.ride;
+  for(const [start,id,walk,wait,end,f="",sh,lab] of P){
+    const old=b.items.find(o=>o.ride?o.ride.c===id:(o.stop===id||o.short===id)),ride=byCode[id]||old?.ride;
     if(ride) items.push({...(old||{}),type:"ride",ride,start,walk,wait,rideStart:start+walk+wait,end,rs:f==="rs",sr:false,soft:f==="soft"});
-    else if(old) items.push({...old,start,end});
+    else if(old) items.push({...old,start,end,...(sh?{short:sh,label:lab}:{})});
   }
   const r={...b,items,mustLeft:[]};SCHED_CACHE.set(key,r);return r;
 }
