@@ -956,7 +956,7 @@ function morning(k,gate,uni,bfMin,noBf){
   const sl=slept==null?"":` (duermen ${Math.floor(slept/60)} h${slept%60?" "+String(slept%60).padStart(2,"0"):""}${slept<7*60?(noBf?": noche corta para llegar al desayuno":": noche corta para llegar a la entrada anticipada"):""})`;
   const brunch=bfStart>=9*60+30;
   return [
-    {type:"morning",start:wake,end:bfStart,short:"Levantarse",label:(last?"Levantarse y cargar las valijas en el auto":"Levantarse")+sl+(noBf?". Sin desayuno en el hotel: desayunan en el parque (algo chico en la habitación si tienen hambre)":"")},
+    {type:"morning",start:wake,end:bfStart,short:"Levantarse",label:(last?"Levantarse y dejar las valijas en la custodia del hotel":"Levantarse")+sl+(noBf?". Sin desayuno en el hotel: desayunan en el parque (algo chico en la habitación si tienen hambre)":"")},
     ...(noBf?[]:[{type:"morning",start:bfStart,end:bfEnd,short:brunch?"Brunch":"Desayuno",label:brunch?L.bf.replace("Desayuno","Brunch tranquilo"):L.bf}]),
     {type:"morning",start:leave,end:gate,short:last?"Check-out y salida":"Salida",label:(last?"Check-out. ":"")+tr.how}
   ];
