@@ -759,10 +759,11 @@ const DAY_NOTE={
         "EPU-08":"Si a las 11:15 todavía no entraron, pasa a las 16:00, antes de Stardust: a la tarde tiene fila corta. Hora tope para salir al hotel: 12:30.",
         "EPU-06":"Hasta 45′: entran. Más: se saca.",
         "EPU-01":"Hasta 75′: fila común, todos. De 76′ a 120′: single rider para los que pueden (van separados); los demás, París y la calesita. Más de 120′ o detenido: se saca, París y a buscar lugar para Celestial. Para llegar a Celestial, entrar a la fila antes de las 22:05 menos la fila que marca."},
-  "22":{"IOA-02":"Por single rider se saltea casi todo el castillo (retratos, oficina de Dumbledore): ya lo recorrieron el 20. La de 6 no puede ir por single rider: con ella, fila común si marca 20′ o menos.",
-        "IOA-05":"A las 8:00: si no está andando o marca más de 30′, se saca y van directo a Forbidden Journey y Hogsmeade.",
-        "IOA-04":"En el andén 9:15–9:30: el tren no anda antes de las 9:00.",
-        "USF-01":"Hasta 45′: entran. Más: single rider para los que pueden (se saltean los shows de antes de subir), o solo Diagon. A las 11:25, salir de Diagon hacia Springfield."}};
+  "22":{"IOA-02":"A las 8:05 marcó 10′ (Acción de Gracias). Los cuatro en el mismo banco. Si marca más de 45′ (el 20 llegó a 75 con Hagrid's detenida), igual entran: es la favorita de Lu. Opcional antes: el Grinch, solo si a las 7:55 marca 30′ o menos; en ese caso saltean Hippogriff.",
+        "IOA-03":"Solo si marca 20′ o menos (14 a las 8:30, 26 a las 8:40). Si no, hechizos en Hogsmeade.",
+        "IOA-04":"En la estación 8:50; el primer tren sale ≈ 9:00. Pregunten: «What time is the first train to King's Cross?». Si a las 9:10 no salió: Kong y Spider-Man, y lo intentan de nuevo.",
+        "USF-01":"Hasta 30′: entran (marcó 15 hasta las 9:40). Más, o detenida: hechizos en Diagon y Simpsons dos veces.",
+        "USF-05":"Marcó 10′ hasta las 10:40: si a Lu le encanta, se repite. Límite: 11:20 cruzando la puerta de Studios."}};
 const dayNote=(k,c)=>DAY_NOTE[k]?.[c]||"";
 // How to use single rider, shown under every rule that mentions it (12 dic 2026). Rules: Universal safety guide (5 nov 2026):
 // under 122 cm rides with someone 14+; no official minimum age for single rider. Boarding apart: guides and reports, not measured.
@@ -839,8 +840,8 @@ const DAY_AUDIT={
   "21":{pace:"La mañana son cinco seguidas, con filas cortas; después, 3 h de hotel. La noche termina ≈ 22:40 y el 22 se levantan 6:30: quedan ≈ 7 h de sueño. Para dormir más: irse después de Nintendo de noche (≈ 20:30), o ver Celestial Goodnight y el 22 entrar a las 9:00, sin la entrada anticipada.",
         route:"Un mundo por vez. Super Nintendo World se pisa dos veces: Mario Kart a primera hora, con la fila más baja, y la noche.",
         group:"Darkmoor, la cena y Nintendo de noche, el Ministerio y Celestial Goodnight"},
-  "22":{pace:"Mañana corta, sin filas largas y solo con repeticiones: todo lo del día ya lo hicieron el 18 o el 20, así que se puede saltear lo que sea sin perder nada. Las valijas van al auto antes de salir y el check-out se hace por la app antes de las 11:00, sin devolver la llave.",
-        route:"En línea recta: Jurassic Park, Hogsmeade, el tren, Diagon Alley y Springfield.",
+  "22":{pace:"Mañana corta y sin filas largas: ninguna pasó de 15′ en lo medido. Lo nuevo es el tren desde Hogsmeade y Gringotts de día. Check-out hecho y valijas en custodia antes de salir; a las 12:00 los pasan a buscar.",
+        route:"En línea recta: Hogsmeade, el tren, Diagon Alley y Springfield; salen por la puerta de Studios.",
         group:"la despedida de Hogsmeade, el Hogwarts Express, Diagon Alley y el almuerzo en Springfield"}
 };
 const ZONE_ES={"Ministry of Magic":"Ministerio de Magia","Main Street, U.S.A.":"Main Street"};
@@ -1087,7 +1088,7 @@ function buyAt(){const m={};for(const b of BUY){let done=false;for(const d of ac
 const CORE_DAYS=new Set(["17","18","19","20"]);
 // Monday 21 (second Epic day): who goes is left open on purpose (9 dic 2026).
 const WHO={"21":"",
-  "22":"Va la familia con 5 días. Para quienes no tienen entrada ese día está por decidir: outlets, Disney Springs, CityWalk o comprar un día. Salen juntos ≈ 12:15"};
+  "22":"Van los cuatro: Millie, Simón, Lucero y papá. A las 12:00 los pasan a buscar por el hotel"};
 const whoOf=k=>k in WHO?WHO[k]:"Van las dos familias";
 // Rides left out of the plan but worth doing if their line is short when they walk by (asked 20 oct 2026).
 const IF_SHORT=[
@@ -1286,7 +1287,17 @@ const LIVE_PLAN={
     [855,"grinch20",0,0,1005,"","Zona del Grinch y cena temprana","Seuss Landing con la de 6: el carrusel, One Fish, Two Fish y el Gato en el Sombrero si la fila es corta. Cena temprana ≈ 16:00 ahí mismo (sugerencia: Circus McGurkus, mostrador), así de noche van directo a las atracciones. A las 16:45, a la fila de Grinchmas"],
     [1005,"IOA-S1",0,43,1080],[1080,"spider20",0,0,1130,"","Spider-Man con la de 6","Spider-Man todos juntos: es como Transformers, que le gustó (pide 102 cm). Al salir del show marca ≈ 34′. Los que no quieran repetirla van a Kong y se juntan en Hogsmeade"],[1130,"IOA-07",10,20,1168,"soft"],[1168,"IOA-02",10,18,1206],
     [1206,"noche20",0,0,1230,"","Castillo navideño y varitas","Hogsmeade de noche: la proyección sobre el castillo (≈ 8′, se repite cada ≈ 20′) y los hechizos con la varita"],
-    [1230,"fin20",0,0,1235,"","Vuelta al hotel","Vuelven al hotel a dormir: Epic ya está completo, el lunes no hace falta madrugar"]]
+    [1230,"fin20",0,0,1235,"","Vuelta al hotel","Vuelven al hotel a dormir: Epic ya está completo, el lunes no hace falta madrugar"]],
+  // Changed 22 dic 2026 (00:30, "dame completo y ponelo en la app"): last morning, the four of them (Millie, Simón, Lucero
+  // and dad), back at the hotel by 12:00 (a relative picks them up). Forbidden Journey once, Hippogriff if short, the
+  // Hogwarts Express from Hogsmeade (the one they had not done), Gringotts, wands in both villages and The Simpsons to close.
+  // Waits: Thanksgiving-week medians (BRAIN.real) at 85 %; walks from WALKM. Hogsmeade station opens 9:00 (official feed, 21 dic).
+  "22":[[468,"IOA-02",17,8,505],[505,"IOA-03",3,12,527,"soft"],
+    [527,"hech22",0,0,532,"","Hechizos en Hogsmeade","Con la varita, camino a la estación. Si Hippogriff marcaba más de 20′, vienen directo acá y hay tiempo para un Butterbeer caliente"],
+    [532,"IOA-04",3,10,560],[560,"USF-01",4,13,590],
+    [590,"diag22",0,0,605,"","Hechizos en Diagon Alley","15′ con la varita: el dragón sobre Gringotts, el callejón Knockturn y las vidrieras. Si Gringotts marcaba más de 30′, vienen directo acá"],
+    [605,"USF-05",12,9,638],
+    [638,"vuelta22",0,0,690,"","Vuelta al hotel","Caminan 16′ a la puerta de Studios y 10′ al bus (pasa cada ≈ 15′, 10′ de viaje). Llegan al hotel entre 11:10 y 11:30. Límite: cruzar la puerta de Studios a las 11:20. A las 12:00 los pasan a buscar"]]
 };
 function schedule(k,opts={}){
   const b=scheduleBase(k,opts),P=LIVE_PLAN[k];
